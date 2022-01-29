@@ -41,7 +41,13 @@ module ConfigLoader
     def boot
       @@configloader_cache = if FileTest.exist?(STORAGE_FILE)
                                notice "load setting data from #{STORAGE_FILE}"
-                               YAML.safe_load_file(STORAGE_FILE, permitted_classes: AVAILABLE_TYPES)
+                               if YAML.respond_to?(:safe_load_file)
+                                 # Ruby 3.0以降 (3.1以降必須)
+                                 YAML.safe_load_file(STORAGE_FILE, permitted_classes: AVAILABLE_TYPES)
+                               else
+                                 # Ruby 2.7以前
+                                 YAML.load_file(STORAGE_FILE)
+                               end
                              elsif FileTest.exist?(PSTORE_FILE)
                                notice "load setting data from #{PSTORE_FILE}"
                                ConfigLoader.migration_from_pstore
