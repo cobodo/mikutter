@@ -17,7 +17,6 @@ group :default do
   gem 'memoist','>= 0.16.2', '< 0.17'
   gem 'oauth','>= 0.5.8'
   gem 'pluggaloid','>= 1.7.0', '< 2.0'
-  gem 'psych', '>= 4.0.3'
   gem 'typed-array','>= 0.1.2', '< 0.2'
 end
 
