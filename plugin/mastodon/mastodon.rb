@@ -232,7 +232,7 @@ Plugin.create(:mastodon) do
                       world.rest.public_local.datasource_slug,
                       world.sse.public_local.datasource_slug,
                     ],
-                    icon: 'https://%{domain}/apple-touch-icon.png' % slug_param,
+                    icon: 'https://%{domain}/favicon.ico' % slug_param,
                   })
     end
   end
