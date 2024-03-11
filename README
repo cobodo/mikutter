@@ -64,6 +64,8 @@ This software is released under the MIT License, see LICENSE
 
 なお、mikutter上で動作するプラグイン及び添付されている外部ライブラリ(vendor以下の全て)については、このライセンスの適応対象外です。
 
+添付されているworldプラグインで使用しているblowfishルーチンはOpenSSLの実装を使用しています。このblowfish実装に対するライセンスについては plugin/world/blowfish_ecb/LICENSE.txt を参照してください。
+
 スキンファイル(core/skin/以下の全て)に含まれる画像及び音声は[[http://creativecommons.org/licenses/by-sa/3.0/deed.ja][クリエイティブ・コモンズ 表示 - 継承 3.0 非移植 ライセンスの下に提供されています]]。
 ** 連絡先
   作者(toshi_a)には、Mastodonのリプライで連絡して下さい。だいたい連絡がつくと思います。
