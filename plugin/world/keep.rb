@@ -6,6 +6,7 @@ require 'fileutils'
 require 'openssl'
 require 'securerandom'
 require 'json'
+require_relative 'blowfish_ecb/blowfish_ecb'
 
 =begin rdoc
 アカウントデータの永続化を行うユーティリティ。
@@ -122,17 +123,12 @@ module Plugin::World
       account_data end
 
     def encrypt(str)
-      cipher = OpenSSL::Cipher.new('bf-ecb').encrypt
-      cipher.key_len = ACCOUNT_CRYPT_KEY_LEN
-      cipher.key = key
-      cipher.update(str) << cipher.final end
+      cipher = Blowfish::ECB::Cipher.new(key)
+      cipher.encrypt(str) end
 
     def decrypt(binary_data)
-      cipher = OpenSSL::Cipher.new('bf-ecb').decrypt
-      cipher.key = key
-      str = cipher.update(binary_data) << cipher.final
-      str.force_encoding(Encoding::UTF_8)
-      str end
+      cipher = Blowfish::ECB::Cipher.new(key)
+      cipher.decrypt(binary_data).force_encoding(Encoding::UTF_8) end
 
     private
 
