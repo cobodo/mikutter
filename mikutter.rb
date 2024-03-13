@@ -1,5 +1,5 @@
 #!/bin/sh
-# -*- coding: utf-8 -*-
+# -*- coding: utf-8; mode: ruby -*-
 exec ruby -x "$0" "$@"
 #!ruby
 =begin rdoc
@@ -13,7 +13,7 @@ http://opensource.org/licenses/mit-license.php
 =end
 module Mikutter; end
 
-if !ENV['DISABLE_BUNDLER_SETUP'] || ['', '0'].include?(ENV['DISABLE_BUNDLER_SETUP'].to_s)
+if !ENV.fetch('DISABLE_BUNDLER_SETUP', nil) || ['', '0'].include?(ENV.fetch('DISABLE_BUNDLER_SETUP', nil).to_s)
   begin
     ENV['BUNDLE_GEMFILE'] = File.expand_path(File.join(File.dirname($0), "Gemfile"))
     require 'bundler/setup'

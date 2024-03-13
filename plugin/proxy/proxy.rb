@@ -20,7 +20,7 @@ module Net
         new_org(host, port, *get_env_proxy_settings) end end
 
     def get_env_proxy_settings
-      env_proxy_settings = (ENV["HTTP_PROXY"] || '').sub(/http:\/\//, '').split(/[@:]/)
+      env_proxy_settings = ENV.fetch('HTTP_PROXY', '').sub(/http:\/\//, '').split(/[@:]/)
       case(env_proxy_settings.size)
       when 2
         [env_proxy_settings[0], env_proxy_settings[1].to_i]

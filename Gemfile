@@ -32,7 +32,7 @@ group :plugin do
   Dir.glob(File.expand_path(File.join(__dir__, 'plugin/*/Gemfile'))) do |path|
     eval File.read(path) # rubocop:disable Security/Eval
   end
-  Dir.glob(File.join(File.expand_path(ENV['MIKUTTER_CONFROOT'] || '~/.mikutter'), 'plugin/*/Gemfile')) do |path|
+  Dir.glob(File.join(File.expand_path(ENV.fetch('MIKUTTER_CONFROOT', '~/.mikutter')), 'plugin/*/Gemfile')) do |path|
     eval File.read(path), binding, path # rubocop:disable Security/Eval
   end
 end
