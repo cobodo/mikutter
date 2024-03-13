@@ -59,6 +59,7 @@ Plugin.call(:boot, nil)
 # _profile_ がtrueなら、プロファイリングした結果を一時ディレクトリに保存する
 def boot!(profile)
   begin
+    RubyVM::YJIT.enable
     if profile
       require 'ruby-prof'
       begin
