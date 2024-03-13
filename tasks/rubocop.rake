@@ -20,14 +20,14 @@ namespace 'rubocop' do
       end
     end
     yaml['AllCops']['Exclude'] =
-      yaml['AllCops']['Exclude'].select(&FileTest.method(:exists?)) - excludes.to_a
+      yaml['AllCops']['Exclude'].select(&FileTest.method(:exist?)) - excludes.to_a
     File.open('.rubocop.blacklist.yml', 'w') do |wp|
       YAML.dump(yaml, wp)
     end
   end
 
   def target?(add, del, file_name, hint='')
-    if FileTest.exists?(file_name)
+    if FileTest.exist?(file_name)
       siz = File.open(file_name, 'r') { _1.readlines.size }
       rate = add.to_i.fdiv(siz)
       rate >= 0.5
