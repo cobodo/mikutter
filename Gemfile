@@ -9,7 +9,7 @@ end
 
 source 'https://rubygems.org'
 
-ruby '>= 2.7.0'
+ruby '>= 3.2'
 
 group :default do
   gem 'addressable', '>= 2.8.0', '< 2.9'
