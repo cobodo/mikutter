@@ -1,7 +1,11 @@
 require 'set'
 require 'yaml'
 
+require 'rubocop/rake_task'
+RuboCop::RakeTask.new
+
 namespace 'rubocop' do
+  desc 'mikutter 4.1以降に変更されたファイルを .rubocop.blacklist.yml から取り除く'
   task 'unblacklist' do
     yaml = YAML.load_file('.rubocop.blacklist.yml')
     blacklist = yaml.dig('AllCops', 'Exclude').to_set

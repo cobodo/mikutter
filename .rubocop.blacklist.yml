@@ -219,7 +219,6 @@ AllCops:
   - plugin/spell/spell.rb
   - plugin/spell/struct.rb
   - plugin/tco/tco.rb
-  - plugin/twitter_api_keys/twitter_api_keys.rb
   - plugin/uitranslator/uitranslator.rb
   - plugin/web/model/web.rb
   - plugin/web/web.rb
