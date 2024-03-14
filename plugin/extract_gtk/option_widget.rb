@@ -32,14 +32,13 @@ class Plugin::ExtractGtk::OptionWidget < Gtk::Grid
   end
 
   def []=(key, value)
-    case key
-    when :icon, :sound
-      @extract[key] = value.empty? ? nil : value
+    @extract[key] = case key
+                    when :icon, :sound
+                      value.empty? ? nil : value
     else
-      @extract[key] = value
-    end
+                      value
+                    end
     @extract.notify_update
-    value
   end
 
   def method_missing(method, *args, &block)

@@ -6,7 +6,7 @@ class Gdk::SubPartsMastodonStatusInfo < Gdk::SubParts
   def get_photo(filename)
     return nil unless filename
     path = Pathname(__dir__) / 'icon' / filename
-    uri = Diva::URI.new('file://' + path.to_s)
+    uri = Diva::URI.new("file://#{path}")
     Plugin.collect(:photo_filter, uri, Pluggaloid::COLLECT).first
   end
 
@@ -19,21 +19,19 @@ class Gdk::SubPartsMastodonStatusInfo < Gdk::SubParts
       'private.png'
     when 'direct'
       'direct.png'
-    else
-      nil
     end
   end
 
   def icon_pixbuf
-    return nil if !helper.message.respond_to?(:visibility)
+    return nil unless helper.message.respond_to?(:visibility)
     photo = get_photo(filename(helper.message.visibility))
     photo&.pixbuf(width: icon_size.width, height: icon_size.height)
   end
 
   def show_icon?
-    return true if (UserConfig[:mastodon_show_subparts_bot] && helper.message.user.respond_to?(:bot) && helper.message.user.bot)
-    return true if (UserConfig[:mastodon_show_subparts_pin] && helper.message.respond_to?(:pinned?) && helper.message.pinned?)
-    return true if (UserConfig[:mastodon_show_subparts_visibility] && helper.message.respond_to?(:visibility) && filename(helper.message.visibility))
+    return true if UserConfig[:mastodon_show_subparts_bot] && helper.message.user.respond_to?(:bot) && helper.message.user.bot
+    return true if UserConfig[:mastodon_show_subparts_pin] && helper.message.respond_to?(:pinned?) && helper.message.pinned?
+    return true if UserConfig[:mastodon_show_subparts_visibility] && helper.message.respond_to?(:visibility) && filename(helper.message.visibility)
     false
   end
 
@@ -78,7 +76,7 @@ class Gdk::SubPartsMastodonStatusInfo < Gdk::SubParts
           layout.font_description = helper.font_description(UserConfig[:mumble_basic_font])
           layout.text = Plugin[:mastodon]._('bot')
           bot_text_width = layout.extents[1].width / Pango::SCALE
-          context.set_source_rgb(*(UserConfig[:mumble_basic_color] || [0,0,0]).map{ |c| c.to_f / 65536 })
+          context.set_source_rgb(*(UserConfig[:mumble_basic_color] || [0, 0, 0]).map { |c| c.to_f / 65536 })
           context.show_pango_layout(layout)
           context.translate(bot_text_width, 0)
         end
@@ -93,7 +91,7 @@ class Gdk::SubPartsMastodonStatusInfo < Gdk::SubParts
           layout.font_description = helper.font_description(UserConfig[:mumble_basic_font])
           layout.text = Plugin[:mastodon]._('ピン留め')
           pin_text_width = layout.extents[1].width / Pango::SCALE
-          context.set_source_rgb(*(UserConfig[:mumble_basic_color] || [0,0,0]).map{ |c| c.to_f / 65536 })
+          context.set_source_rgb(*(UserConfig[:mumble_basic_color] || [0, 0, 0]).map { |c| c.to_f / 65536 })
           context.show_pango_layout(layout)
           context.translate(pin_text_width, 0)
         end
@@ -108,7 +106,7 @@ class Gdk::SubPartsMastodonStatusInfo < Gdk::SubParts
           layout = context.create_pango_layout
           layout.font_description = helper.font_description(UserConfig[:mumble_basic_font])
           layout.text = visibility_text(helper.message.visibility)
-          context.set_source_rgb(*(UserConfig[:mumble_basic_color] || [0,0,0]).map{ |c| c.to_f / 65536 })
+          context.set_source_rgb(*(UserConfig[:mumble_basic_color] || [0, 0, 0]).map { |c| c.to_f / 65536 })
           context.show_pango_layout(layout)
         end
       end
@@ -127,7 +125,6 @@ class Gdk::SubPartsMastodonStatusInfo < Gdk::SubParts
   end
 
   def height
-    @height ||= show_icon? ? icon_size.height + 2*margin : 0
+    @height ||= show_icon? ? icon_size.height + 2 * margin : 0
   end
 end
-

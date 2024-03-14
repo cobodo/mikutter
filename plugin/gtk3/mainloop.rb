@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 
 module Mainloop
-
   TICK_MAX = 20
   TICK_MIN = 2
 
@@ -26,7 +25,7 @@ module Mainloop
         sleep(1.0 / tick) if tick <= TICK_MAX
       end
     end
-  rescue Interrupt,SystemExit,SignalException => exception
+  rescue Interrupt, SystemExit, SignalException => exception
     raise exception
   rescue Exception => exception
     Gtk.exception = exception
@@ -35,7 +34,7 @@ module Mainloop
   end
 
   def exception_filter(e)
-    Gtk.exception ? Gtk.exception : e
+    Gtk.exception || e
   end
 
   def reserve_exit

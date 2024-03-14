@@ -10,7 +10,8 @@ class Plugin::Gtk3::TabContainer < Gtk::Box
   end
 
   def to_sym
-    i_tab.slug end
+    i_tab.slug
+  end
   alias slug to_sym
 
   def inspect

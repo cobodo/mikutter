@@ -5,7 +5,6 @@ require 'pathname'
 # PostBoxや複数のペインを持つWindow
 module Plugin::Gtk3
   class MikutterWindow < Gtk::Window
-
     attr_reader :panes, :statusbar
 
     def initialize(imaginally, plugin)
@@ -34,19 +33,19 @@ module Plugin::Gtk3
 
       set_size_request(240, 240)
 
-      Plugin[:gtk3].on_userconfig_modify do |key, newval|
+      Plugin[:gtk3].on_userconfig_modify do |key, _newval|
         refresh if key == :postbox_visibility
       end
-      Plugin[:gtk3].on_world_after_created do |new_world|
+      Plugin[:gtk3].on_world_after_created do |_new_world|
         refresh
       end
-      Plugin[:gtk3].on_world_destroy do |deleted_world|
+      Plugin[:gtk3].on_world_destroy do |_deleted_world|
         refresh
       end
     end
 
     def add_postbox(i_postbox)
-      options = {postboxstorage: @postboxes, delegate_other: true}.merge(i_postbox.options||{})
+      options = { postboxstorage: @postboxes, delegate_other: true }.merge(i_postbox.options || {})
       if options[:delegate_other]
         i_window = i_postbox.ancestor_of(Plugin::GUI::Window)
         options[:delegate_other] = postbox_delegation_generator(i_window) end
@@ -55,7 +54,8 @@ module Plugin::Gtk3
       set_focus(postbox.post) unless options[:delegated_by]
       postbox.no_show_all = false
       postbox.show_all if visible?
-      postbox end
+      postbox
+    end
 
     private
 
@@ -63,7 +63,9 @@ module Plugin::Gtk3
       ->(params) do
         postbox = Plugin::GUI::Postbox.instance
         postbox.options = params
-        window << postbox end end
+        window << postbox
+      end
+    end
 
     def refresh
       @postboxes.children.each(&(visible? ? :show_all : :hide))
@@ -74,7 +76,7 @@ module Plugin::Gtk3
     # Gtk::Statusbar
     def create_statusbar
       statusbar = Gtk::Statusbar.new
-      statusbar.push(statusbar.get_context_id("system"), @plugin._("Statusbar default message"))
+      statusbar.push(statusbar.get_context_id('system'), @plugin._('Statusbar default message'))
       @statusbar = statusbar.pack_start(status_button(Gtk::Box.new(:horizontal)), expand: false)
     end
 
@@ -108,6 +110,5 @@ module Plugin::Gtk3
         false
       end
     end
-
   end
 end

@@ -10,7 +10,7 @@ Plugin.create :settings_gtk do
   end
 
   def setting_window
-    return @window if defined?(@window) and @window
+    return @window if defined?(@window) && @window
 
     @window = window = Gtk::Window.new(_('設定'))
     window.set_size_request(320, 240)
@@ -52,4 +52,3 @@ Plugin.create :settings_gtk do
     window
   end
 end
-

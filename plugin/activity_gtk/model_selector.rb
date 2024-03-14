@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+
 module Plugin::ActivityGtk
   class ModelSelector < Gtk::TreeView
     ICON = 0
@@ -10,7 +11,7 @@ module Plugin::ActivityGtk
       initialize_model
       initialize_column
       set_headers_visible(false)
-      self.ssc(:row_activated, &self.class.open_block)
+      ssc(:row_activated, &self.class.open_block)
     end
 
     def set(models)
@@ -59,12 +60,11 @@ module Plugin::ActivityGtk
     end
 
     def self.open_block
-      ->(treeview, path, column) {
+      ->(treeview, path, _column) {
         iter = treeview.model.get_iter(path)
         Plugin.call(:open, iter[MODEL])
         false
       }
     end
-
   end
 end

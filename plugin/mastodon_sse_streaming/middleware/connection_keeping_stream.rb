@@ -6,7 +6,7 @@ module Plugin::MastodonSseStreaming::Middleware
   class ConnectionKeepingStream
     def initialize(stream, keeper:)
       @stream = stream
-      @cooldown_time = keeper            # CooldownTime
+      @cooldown_time = keeper # CooldownTime
     end
 
     def to_enum

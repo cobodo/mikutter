@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+
 # なーにがkonami_watcherじゃ
 
 module Gtk
@@ -12,7 +13,7 @@ module Gtk
                      Gdk::Keyval::KEY_Right,
                      Gdk::Keyval::KEY_b,
                      Gdk::Keyval::KEY_a].freeze
-  remain = KONAMI_SEQUENCE
+  KONAMI_SEQUENCE
   # TODO: gtk3 key_snooper_installの代替方法を考える
   # Gtk.key_snooper_install do |grab_widget, event|
   #   if Gdk::Event::KEY_PRESS == event.event_type

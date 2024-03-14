@@ -7,7 +7,7 @@ class Plugin::ExtractGtk::DatasourceSelectBox < Gtk::HierarchycalSelectBox
 
   def datasources
     (Plugin.filtering(:extract_datasources, {}) || [{}]).first.map do |id, source_name|
-      [id, source_name.is_a?(String) ? source_name.split('/'.freeze) : source_name]
+      [id, source_name.is_a?(String) ? source_name.split('/') : source_name]
     end
   end
 
@@ -29,10 +29,10 @@ class Plugin::ExtractGtk::DatasourceSelectBox < Gtk::HierarchycalSelectBox
 
   def copy_subscriber(datasource)
     ->(_optional=nil, _widget=nil) do
-      Gtk::Clipboard.copy(<<~'EOM' % {ds: datasource.to_sym.inspect})
-      subscribe(:extract_receive_message, %{ds}).each do |message|
-        
-      end
+      Gtk::Clipboard.copy(<<~EOM % { ds: datasource.to_sym.inspect })
+        subscribe(:extract_receive_message, %{ds}).each do |message|
+        #{'  '}
+        end
       EOM
     end
   end
@@ -40,8 +40,8 @@ class Plugin::ExtractGtk::DatasourceSelectBox < Gtk::HierarchycalSelectBox
   private
 
   def selected_datasource_names
-    self.selection.to_enum(:selected_each).map {|_, _, iter|
+    selection.to_enum(:selected_each).map do |_, _, iter|
       iter[ITER_ID]
-    }
+    end
   end
 end

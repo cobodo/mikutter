@@ -13,15 +13,16 @@ module Plugin::SettingsGtk
       super(Gtk::TreeStore.new(String, Record, Integer))
       set_headers_visible(false)
       model.set_sort_column_id(COL_ORDER, Gtk::SortType::ASCENDING)
-      column = Gtk::TreeViewColumn.new("", ::Gtk::CellRendererText.new, text: 0)
-      self.append_column(column)
-      self.set_width_request(HYDE)
+      column = Gtk::TreeViewColumn.new('', ::Gtk::CellRendererText.new, text: 0)
+      append_column(column)
+      set_width_request(HYDE)
       insert_defined_settings
     end
 
     private
+
     def record_order
-      UserConfig[:settings_menu_order] || ["基本設定", "入力", "表示", "通知", "ショートカットキー", "アクティビティ", "アカウント情報"]
+      UserConfig[:settings_menu_order] || ['基本設定', '入力', '表示', '通知', 'ショートカットキー', 'アクティビティ', 'アカウント情報']
     end
 
     def insert_defined_settings

@@ -30,29 +30,29 @@ Plugin.create(:mastodon_custom_post) do
         visibility_default(opt.world.account.source.privacy, reply_to)
       )
       select _('公開範囲'), :visibility do
-        option :"1public", _('公開')
-        option :"2unlisted", _('未収載')
-        option :"3private", _('非公開')
-        option :"4direct", _('ダイレクト')
+        option :'1public', _('公開')
+        option :'2unlisted', _('未収載')
+        option :'3private', _('非公開')
+        option :'4direct', _('ダイレクト')
       end
 
       settings _('添付メディア') do
         # mikutter-uwm-hommageの設定を勝手に持ってくる
         dirs = 10.times.map { |i|
-          UserConfig["galary_dir#{i + 1}".to_sym]
+          UserConfig[:"galary_dir#{i + 1}"]
         }.compact.reject(&:empty?)
 
-        fileselect "", :media1, shortcuts: dirs, use_preview: true
-        fileselect "", :media2, shortcuts: dirs, use_preview: true
-        fileselect "", :media3, shortcuts: dirs, use_preview: true
-        fileselect "", :media4, shortcuts: dirs, use_preview: true
+        fileselect '', :media1, shortcuts: dirs, use_preview: true
+        fileselect '', :media2, shortcuts: dirs, use_preview: true
+        fileselect '', :media3, shortcuts: dirs, use_preview: true
+        fileselect '', :media4, shortcuts: dirs, use_preview: true
       end
 
       settings _('投票を受付ける') do
-        input "1", :poll_options1
-        input "2", :poll_options2
-        input "3", :poll_options3
-        input "4", :poll_options4
+        input '1', :poll_options1
+        input '2', :poll_options2
+        input '3', :poll_options3
+        input '4', :poll_options4
         select _('投票受付期間'), :poll_expires_in do
           option :min5, _('5分')
           option :hour, _('1時間')
@@ -80,17 +80,17 @@ Plugin.create(:mastodon_custom_post) do
       opts = {
         body: result[:body]
       }
-      if !media_ids.empty?
+      unless media_ids.empty?
         opts[:media_ids] = media_ids
       end
-      if !result[:spoiler_text].empty?
+      unless result[:spoiler_text].empty?
         opts[:spoiler_text] = result[:spoiler_text]
       end
       opts[:sensitive] = result[:sensitive]
       opts[:visibility] = Plugin::Mastodon::Util.select2visibility(result[:visibility])
 
-      if (1..4).any?{|i| result[:"poll_options#{i}"] }
-        opts[:poll] = Hash.new
+      if (1..4).any? { |i| result[:"poll_options#{i}"] }
+        opts[:poll] = {}
         opts[:poll][:expires_in] = case result[:poll_expires_in]
                                    when :min5
                                      5 * 60 + 1 # validation error回避のための+1
@@ -105,15 +105,15 @@ Plugin.create(:mastodon_custom_post) do
                                    end
         opts[:poll][:multiple] = !!result[:poll_multiple]
         opts[:poll][:hide_totals] = !!result[:poll_hide_totals]
-        opts[:poll][:options] = (1..4).map{|i| result[:"poll_options#{i}"] }.compact
+        opts[:poll][:options] = (1..4).map { |i| result[:"poll_options#{i}"] }.compact
       end
 
       compose(opt.world, reply_to, **opts)
 
-      if Gtk::PostBox.list[0] != postbox
-        postbox.destroy
-      else
+      if Gtk::PostBox.list[0] == postbox
         postbox.widget_post.buffer.text = ''
+      else
+        postbox.destroy
       end
     end
   end

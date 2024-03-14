@@ -79,7 +79,7 @@ module Plugin::Gtk3
     end
 
     def include?(message)
-      @uri_mp_dict.key?(message.uri.to_s)
+      @uri_mp_dict.has_key?(message.uri.to_s)
     end
 
     def active

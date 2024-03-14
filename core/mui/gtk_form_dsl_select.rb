@@ -5,7 +5,7 @@ module Gtk::FormDSL
     # ==== Args
     # [label_text] ラベルテキスト
     # [config_key] 設定のキー
-    def initialize(formdsl, label_text, config_key, values = {}, mode: :auto)
+    def initialize(formdsl, label_text, config_key, values={}, mode: :auto)
       @formdsl = formdsl
       @label_text = label_text
       @config_key = config_key
@@ -18,7 +18,7 @@ module Gtk::FormDSL
     # [value] 選択されたらセットされる値
     # [text] ラベルテキスト。 _&block_ がなければ使われる。
     # [&block] Plugin::Settings のインスタンス内で評価され、そのインスタンスが内容として使われる
-    def option(value, text = nil, &block)
+    def option(value, text=nil, &block)
       @options ||= []
       @options << if block
                     grid = @formdsl.create_inner_setting
@@ -41,11 +41,11 @@ module Gtk::FormDSL
       end
     end
 
-    def method_missing(*args, &block)
-      @formdsl.method_missing(*args, &block)
+    def method_missing(...)
+      @formdsl.method_missing(...)
     end
 
-  private
+    private
 
     def widget?
       @options.any? { |_, _, w| w }
@@ -54,7 +54,7 @@ module Gtk::FormDSL
     def build_combo
       label = Gtk::Label.new @label_text
       combo = Gtk::ComboBoxText.new
-      @options.each { |_, text| combo.append text, text }
+      @options.each_value { |text| combo.append text, text }
       _, combo.active_id = @options.find { |value,| value == @formdsl[@config_key] }
       combo.ssc :changed do
         @formdsl[@config_key], = @options[combo.active]
@@ -68,7 +68,7 @@ module Gtk::FormDSL
       list.hexpand = true
       list.selection_mode = :none
       list.set_header_func do |row, before|
-        before.nil? or next
+        before == nil or next
         row.header = Gtk::Label.new.tap do |w|
           w.markup = "<b>#{@label_text}</b>"
           w.margin = 6
@@ -93,7 +93,7 @@ module Gtk::FormDSL
 
         if widget
           # textの指定がなく、子widgetの中にLabelが1つだけ存在する場合は内容をRadioButtonに移動させる
-          if text.nil?
+          if text == nil
             labels = widget.children.filter { |w| w.is_a?(Gtk::Label) }
             if labels.size == 1
               text = labels.first.label

@@ -46,7 +46,10 @@ module Plugin::Gtk3
                                          Gtk::MessageDialog::ERROR,
                                          Gtk::MessageDialog::BUTTONS_CLOSE,
                                          err)
-          alert.ssc(:response){|widget| widget.destroy; false }
+          alert.ssc(:response) do |widget|
+            widget.destroy
+            false
+          end
           alert.ssc(:destroy) do
             set_sensitive(true)
             @container.reset
@@ -57,7 +60,7 @@ module Plugin::Gtk3
         end
       else
         Delayer.new do
-          @promise.fail(err) if @promise
+          @promise&.fail(err)
           @promise = nil
           destroy
         end
@@ -67,29 +70,29 @@ module Plugin::Gtk3
     private
 
     def register_response_listener
-      ssc(:response) do |widget, response|
-        if Gtk::ResponseType::OK == response
+      ssc(:response) do |_widget, response|
+        if response == Gtk::ResponseType::OK
           case @container.state
           when Container::STATE_WAIT
             @container.run(Response::Ok.new(@container))
           when Container::STATE_EXIT
-            @promise.call(Response::Ok.new(@container)) if @promise
+            @promise&.call(Response::Ok.new(@container))
             @promise = nil
             destroy
           end
         else
-          @promise.fail(Response::Cancel.new(@container)) if @promise
+          @promise&.fail(Response::Cancel.new(@container))
           @promise = nil
           destroy
         end
         true
       end
       ssc(:destroy) do
-        @promise.fail(Response::Cancel.new(@container)) if @promise
+        @promise&.fail(Response::Cancel.new(@container))
         @promise = nil
         false
       end
-      @container.ssc(:state_changed) do |widget, state|
+      @container.ssc(:state_changed) do |widget, _state|
         action_area.sensitive = widget.sensitive?
         false
       end
@@ -114,18 +117,33 @@ module Plugin::Gtk3
       end
 
       class Ok < Base
-        def ok? ; true end
-        def state ; :ok end
+        def ok?
+          true
+        end
+
+        def state
+          :ok
+        end
       end
 
       class Cancel < Base
-        def ok? ; false end
-        def state ; :cancel end
+        def ok?
+          false
+        end
+
+        def state
+          :cancel
+        end
       end
 
       class Close < Base
-        def ok? ; false end
-        def state ; :close end
+        def ok?
+          false
+        end
+
+        def state
+          :close
+        end
       end
     end
 
@@ -173,7 +191,7 @@ module Plugin::Gtk3
         self.class.new(@plugin, @values)
       end
 
-      def initialize(plugin, default=Hash.new, &p)
+      def initialize(plugin, default={}, &p)
         @plugin = plugin
         @values = default
         @proc = p
@@ -185,7 +203,7 @@ module Plugin::Gtk3
       end
 
       def run(response=nil)
-        Deferred.new do
+        Deferred.new {
           case state
           when STATE_INIT
             @fiber = Fiber.new do
@@ -202,7 +220,7 @@ module Plugin::Gtk3
           when STATE_AWAIT
             resume(response)
           end
-        end.trap do |err|
+        }.trap do |err|
           error err
         end
       end
@@ -219,13 +237,13 @@ module Plugin::Gtk3
           @state = STATE_AWAIT
           @awaiting_deferred, = *args
           set_sensitive(false)
-          @awaiting_deferred.next{|deferred_result|
+          @awaiting_deferred.next { |deferred_result|
             run(deferred_result)
-          }.trap{|err|
+          }.trap  do |err|
             error err
 
-            @error_observer.on_abort(err) if @error_observer
-          }
+            @error_observer&.on_abort(err)
+          end
         else
           @state = STATE_WAIT
         end

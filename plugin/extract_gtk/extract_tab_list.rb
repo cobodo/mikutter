@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+
 module Plugin::ExtractGtk
 end
 
@@ -6,7 +7,7 @@ end
   抽出タブの一覧
 =end
 
-class Plugin::ExtractGtk::ExtractTabList < ::Gtk::TreeView
+class Plugin::ExtractGtk::ExtractTabList < Gtk::TreeView
   ICON_SIZE = 16
 
   COL_ICON  = 0
@@ -17,33 +18,33 @@ class Plugin::ExtractGtk::ExtractTabList < ::Gtk::TreeView
 
   def initialize(plugin)
     super(Gtk::ListStore.new(
-            GdkPixbuf::Pixbuf, # icon
-            String,            # name
-            Symbol,            # slug
-            GdkPixbuf::Pixbuf, # sound
-            GdkPixbuf::Pixbuf  # popup
-          ))
+      GdkPixbuf::Pixbuf, # icon
+      String,            # name
+      Symbol,            # slug
+      GdkPixbuf::Pixbuf, # sound
+      GdkPixbuf::Pixbuf  # popup
+    ))
 
     append_column Gtk::TreeViewColumn.new(
-                    '',
-                    Gtk::CellRendererPixbuf.new,
-                    pixbuf: COL_ICON
-                  )
+      '',
+      Gtk::CellRendererPixbuf.new,
+      pixbuf: COL_ICON
+    )
+    append_column(Gtk::TreeViewColumn.new(
+      plugin._('名前'),
+      Gtk::CellRendererText.new,
+      text: COL_NAME
+    ).tap { |col| col.expand = true })
     append_column Gtk::TreeViewColumn.new(
-                    plugin._('名前'),
-                    Gtk::CellRendererText.new,
-                    text: COL_NAME
-                  ).tap { |col| col.expand = true }
+      '',
+      Gtk::CellRendererPixbuf.new,
+      pixbuf: COL_SOUND
+    )
     append_column Gtk::TreeViewColumn.new(
-                    '',
-                    Gtk::CellRendererPixbuf.new,
-                    pixbuf: COL_SOUND
-                  )
-    append_column Gtk::TreeViewColumn.new(
-                    '',
-                    Gtk::CellRendererPixbuf.new,
-                    pixbuf: COL_POPUP
-                  )
+      '',
+      Gtk::CellRendererPixbuf.new,
+      pixbuf: COL_POPUP
+    )
 
     extract_tabs.each(&method(:add_record))
     register_signal_handlers
@@ -73,8 +74,8 @@ class Plugin::ExtractGtk::ExtractTabList < ::Gtk::TreeView
   # [record] 更新されたレコード(Plugin::Extract::Setting)
   def update_record(record)
     update_iter = model.to_enum(:each)
-      .map { |_, _, iter| iter }
-      .find { |iter| record[:slug].to_sym == iter[COL_SLUG].to_sym }
+                    .map { |_, _, iter| iter }
+                    .find { |iter| record[:slug].to_sym == iter[COL_SLUG].to_sym }
     setup_iter update_iter, record if update_iter
   end
 
@@ -85,9 +86,10 @@ class Plugin::ExtractGtk::ExtractTabList < ::Gtk::TreeView
   # self
   def remove_record(record_slug)
     record_slug = record_slug.to_sym
-    remove_iter = model.to_enum(:each).map{|_,_,iter|iter}.find{|iter| record_slug == iter[COL_SLUG].to_sym }
+    remove_iter = model.to_enum(:each).map { |_, _, iter| iter }.find { |iter| record_slug == iter[COL_SLUG].to_sym }
     model.remove(remove_iter) if remove_iter
-    self end
+    self
+  end
 
   private
 
@@ -127,9 +129,9 @@ class Plugin::ExtractGtk::ExtractTabList < ::Gtk::TreeView
     iter[COL_NAME] = record[:name]
     iter[COL_SLUG] = record[:slug]
     if record[:icon]
-      photo = Enumerator.new do |y|
+      photo = Enumerator.new { |y|
         Plugin.filtering :photo_filter, record[:icon], y
-      end.first
+      }.first
       set_icon.(COL_ICON, photo)
     end
     if record[:sound].to_s.empty?
@@ -143,5 +145,4 @@ class Plugin::ExtractGtk::ExtractTabList < ::Gtk::TreeView
       set_icon.(COL_POPUP, Skin[:notify_popup_off])
     end
   end
-
 end
