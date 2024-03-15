@@ -13,7 +13,7 @@ Plugin.create(:openimg_gtk) do
   UserConfig[:openimg_window_size_reference] ||= :mainwindow
   UserConfig[:openimg_window_size_reference_manual_num] ||= 0
 
-  filter_openimg_pixbuf_from_display_url do |photo, loader, _thread|
+  filter_openimg_pixbuf_from_display_url do |photo, _, _|
     loader = GdkPixbuf::PixbufLoader.new
     [photo, loader, photo.download { |partial| loader.write partial }]
   end

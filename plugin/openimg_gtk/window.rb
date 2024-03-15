@@ -20,34 +20,10 @@ module Plugin::OpenimgGtk
       Thread.new {
         Plugin.filtering(:openimg_pixbuf_from_display_url, photo, nil, nil)
       }.next { |_, pixbufloader, complete_promise|
-        if pixbufloader.is_a? GdkPixbuf::PixbufLoader
-          rect = nil
-          pixbufloader.ssc(:area_updated, self) do |_, x, y, width, height|
-            atomic do
-              if rect
-                rect[:left] = [rect[:left], x].min
-                rect[:top] = [rect[:top], y].min
-                rect[:right] = [rect[:right], x + width].max
-                rect[:bottom] = [rect[:bottom], y + height].max
-              else
-                rect = { left: x, top: y, right: x + width, bottom: y + height }
-                Delayer.new do
-                  atomic do
-                    progress(pixbufloader.pixbuf,
-                             x: rect[:left],
-                             y: rect[:top],
-                             width: rect[:right] - rect[:left],
-                             height: rect[:bottom] - rect[:top])
-                    rect = nil
-                  end
-                end
-              end
-            end
-            true
-          end
-
+        if pixbufloader.is_a?(GdkPixbuf::PixbufLoader)
+          pixbufloader.ssc(:area_updated, self, &pixbufloader_area_update_handler)
           complete_promise.next {
-            progress(pixbufloader.pixbuf, paint: true)
+            progress(pixbufloader.pixbuf)
           }.trap { |exception|
             error exception
             @image_surface = error_surface
@@ -58,8 +34,9 @@ module Plugin::OpenimgGtk
         else
           warn "cant open: #{photo}"
           @image_surface = error_surface
-          redraw(repaint: true) end
-      }.trap  do |exception|
+          redraw(repaint: true)
+        end
+      }.trap do |exception|
         error exception
         @image_surface = error_surface
         redraw(repaint: true)
@@ -68,6 +45,27 @@ module Plugin::OpenimgGtk
     end
 
     private
+
+    def pixbufloader_area_update_handler
+      rect = nil
+      ->(pixbufloader, *xywh) do
+        new_rect = PartialUpdateRect.new(*xywh)
+        atomic do
+          if rect
+            rect.expand(new_rect)
+          else
+            rect = new_rect
+            Delayer.new do
+              atomic do
+                progress(pixbufloader.pixbuf, partial: rect)
+                rect = nil
+              end
+            end
+          end
+        end
+        true
+      end
+    end
 
     def window_settings
       set_title(photo.perma_link.to_s)
@@ -82,28 +80,24 @@ module Plugin::OpenimgGtk
       return if w_wrap.destroyed?
       gdk_window = w_wrap.window
       return unless gdk_window
-      ew, eh = gdk_window.geometry[2, 2]
-      return if (ew == 0) || (eh == 0)
-      context = gdk_window.create_cairo_context
-      context.save do
+      win_rect = PartialUpdateRect.new(*gdk_window.geometry)
+      return if win_rect.area == 0
+      gdk_window.create_cairo_context.save do |context|
         if repaint
           context.set_source_color(Cairo::Color::BLACK)
-          context.paint end
-        if (ew * @image_surface.height) > (eh * @image_surface.width)
-          rate = eh.to_f / @image_surface.height
-          context.translate((ew - @image_surface.width * rate) / 2, 0)
-        else
-          rate = ew.to_f / @image_surface.width
-          context.translate(0, (eh - @image_surface.height * rate) / 2) end
+          context.paint
+        end
+        *point, rate = win_rect.inscribed(@image_surface)
+        context.translate(*point)
         context.scale(rate, rate)
         context.set_source(Cairo::SurfacePattern.new(@image_surface))
         context.paint
       end
-    rescue StandardError => _exception
-      error _exception
+    rescue StandardError => exception
+      error exception
     end
 
-    def progress(pixbuf, x: 0, y: 0, width: 0, height: 0, paint: false)
+    def progress(pixbuf, partial: nil)
       return unless pixbuf
       context = nil
       size_changed = false
@@ -114,20 +108,22 @@ module Plugin::OpenimgGtk
         context.save do
           context.set_source_color(Cairo::Color::BLACK)
           context.paint
-        end end
+        end
+      end
       context ||= Cairo::Context.new(@image_surface)
       context.save do
-        if paint
+        if partial
+          context.set_source_pixbuf(pixbuf)
+          context.rectangle(*partial)
+          context.fill
+        else
           context.set_source_color(Cairo::Color::BLACK)
           context.paint
           context.set_source_pixbuf(pixbuf)
           context.paint
-        else
-          context.set_source_pixbuf(pixbuf)
-          context.rectangle(x, y, width, height)
-          context.fill end
+        end
       end
-      redraw(repaint: paint || size_changed)
+      redraw(repaint: !partial || size_changed)
     end
 
     #
@@ -187,29 +183,23 @@ module Plugin::OpenimgGtk
     #
 
     def default_size
-      case UserConfig[:openimg_window_size_reference]
-      when :full
-        width = screen.width
-        height = screen.height
-      when :mainwindow
-        mainwindow = Plugin[:gtk3].widgetof(Plugin::GUI::Window.instance(:default))
-        geometry = screen.get_monitor_geometry(screen.get_monitor(mainwindow.window))
-        width = geometry.width
-        height = geometry.height
-      when :manual
-        monitor = UserConfig[:openimg_window_size_reference_manual_num]
-        max_monitor = screen.n_monitors
-        if monitor > max_monitor
-          monitor = 0
-        end
+      rect = case UserConfig[:openimg_window_size_reference]
+             when :full
+               screen
+             when :mainwindow
+               mainwindow = Plugin[:gtk3].widgetof(Plugin::GUI::Window.instance(:default))
+               screen.get_monitor_geometry(screen.get_monitor(mainwindow.window))
+             when :manual
+               monitor = UserConfig[:openimg_window_size_reference_manual_num]
+               max_monitor = screen.n_monitors
+               if monitor > max_monitor
+                 monitor = 0
+               end
+               screen.get_monitor_geometry(monitor)
+             end
 
-        geometry = screen.get_monitor_geometry(monitor)
-        width = geometry.width
-        height = geometry.height
-      end
-
-      @size || [width * (UserConfig[:openimg_window_size_width_percent] / 100.0),
-                height * (UserConfig[:openimg_window_size_height_percent] / 100.0)]
+      @size || [rect.width * UserConfig[:openimg_window_size_width_percent].fdiv(100),
+                rect.height * UserConfig[:openimg_window_size_height_percent].fdiv(100)]
     end
 
     def loading_surface
@@ -218,6 +208,33 @@ module Plugin::OpenimgGtk
 
     def error_surface
       Cairo::ImageSurface.from_png(Skin.get_path('notfound.png'))
+    end
+  end
+
+  PartialUpdateRect = Struct.new(:x, :y, :width, :height, keyword_init: false) do
+    def area
+      width * height
+    end
+
+    def expand(rect)
+      self.x = [x, rect.x].min
+      self.y = [y, rect.y].min
+      self.width = [width, rect.width].max
+      self.height = [height, rect.height].max
+      self
+    end
+
+    # _other_ を _self_ に内接するように拡大・縮小した場合の位置 _x_, _y_, 拡大率 _rate_ を返す
+    # @param other [PartialUpdateRect] 中に入れる矩形
+    # @return [[Numeric, Numeric, Numeric]] x, y, rate
+    def inscribed(other)
+      if (width * other.height) > (height * other.width)
+        rate = height.fdiv(other.height)
+        [(width - other.width * rate) / 2, 0, rate]
+      else
+        rate = width.fdiv(other.width)
+        [0, (height - other.height * rate) / 2, rate]
+      end
     end
   end
 end

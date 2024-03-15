@@ -45,6 +45,10 @@ module Gtk::FormDSL
       @formdsl.method_missing(...)
     end
 
+    def respond_to_missing?(...)
+      @formdsl.respond_to?(...)
+    end
+
     private
 
     def widget?
@@ -68,7 +72,7 @@ module Gtk::FormDSL
       list.hexpand = true
       list.selection_mode = :none
       list.set_header_func do |row, before|
-        before == nil or next
+        next if before
         row.header = Gtk::Label.new.tap do |w|
           w.markup = "<b>#{@label_text}</b>"
           w.margin = 6
@@ -93,7 +97,7 @@ module Gtk::FormDSL
 
         if widget
           # textの指定がなく、子widgetの中にLabelが1つだけ存在する場合は内容をRadioButtonに移動させる
-          if text == nil
+          unless text
             labels = widget.children.filter { |w| w.is_a?(Gtk::Label) }
             if labels.size == 1
               text = labels.first.label

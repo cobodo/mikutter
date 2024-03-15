@@ -30,10 +30,10 @@ Plugin.create :extract_gtk do
     grid = Gtk::Grid.new
     grid.column_spacing = 6
     grid << Gtk::ScrolledWindow.new.add(tablist)
-    grid << Gtk::Grid.new.tap do |grid|
-      grid.orientation = :vertical
-      grid.row_spacing = 6
-      grid << btn_add << btn_edit << btn_delete
+    grid << Gtk::Grid.new.tap do |subgrid|
+      subgrid.orientation = :vertical
+      subgrid.row_spacing = 6
+      subgrid << btn_add << btn_edit << btn_delete
     end
 
     add grid
@@ -76,10 +76,10 @@ Plugin.create :extract_gtk do
     end
     prompt = Gtk::Entry.new
     prompt.hexpand = true
-    box = Gtk::Box.new(:horizontal, 8).tap do |box|
-      box.pack_start(Gtk::Label.new(_('名前')), expand: false)
-      box.add(prompt)
-      box.show_all
+    box = Gtk::Box.new(:horizontal, 8).tap do |subbox|
+      subbox.pack_start(Gtk::Label.new(_('名前')), expand: false)
+      subbox.add(prompt)
+      subbox.show_all
     end
     dialog.child.add(box)
 

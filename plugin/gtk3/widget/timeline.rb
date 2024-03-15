@@ -145,8 +145,8 @@ module Plugin::Gtk3
       end
     end
 
-    def jump_to(to)
-      case to
+    def jump_to(direction)
+      case direction
       when :top
         @listbox.adjustment.value = @listbox.adjustment.lower
         select_row_at_index(0)
@@ -166,7 +166,7 @@ module Plugin::Gtk3
       menu.attach_to_widget self
 
       ev, menus = Plugin::GUI::Command.get_menu_items @imaginary
-      Gtk::ContextMenu.new(*menus).build!(self, ev, menu = menu)
+      Gtk::ContextMenu.new(*menus).build!(self, ev, menu)
 
       menu.show_all
       menu.popup_at_pointer event

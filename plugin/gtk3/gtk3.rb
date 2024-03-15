@@ -37,8 +37,6 @@ Plugin.create :gtk3 do
   @slug_dictionary = Plugin::Gtk3::SlugDictionary.new # widget_type => {slug => Gtk}
   @tabs_promise = {} # slug => Deferred
 
-  TABPOS = %i[top bottom left right].freeze
-
   # ウィンドウ作成。
   # PostBoxとか複数のペインを持つための処理が入るので、Gtk::MikutterWindowクラスを新設してそれを使う
   on_window_created do |i_window|
@@ -53,82 +51,88 @@ Plugin.create :gtk3 do
       window.move(*geometry[:position])
     end
 
-    window.ssc(:event) { |window, event|
+    window.ssc(:event) do |t_window, event|
       if event.is_a? Gdk::EventConfigure
         geometry = (UserConfig[:windows_geometry] || {}).melt
-        size = window.window.geometry[2, 2]
-        position = window.position
+        size = t_window.window.geometry[2, 2]
+        position = t_window.position
         modified = false
-        if defined?(geometry[i_window.slug]) && geometry[i_window.slug].is_a?(Hash)
+        if geometry&.dig(i_window.slug).is_a?(Hash)
           geometry[i_window.slug] = geometry[i_window.slug].melt
           if geometry[i_window.slug][:size] != size
-            modified = geometry[i_window.slug][:size] = size end
+            modified = geometry[i_window.slug][:size] = size
+          end
           if geometry[i_window.slug][:position] != position
-            modified = geometry[i_window.slug][:position] = position end
+            modified = geometry[i_window.slug][:position] = position
+          end
         else
           modified = geometry[i_window.slug] = {
             size: size,
-            position: position 
-} end
+            position: position
+          }
+        end
         if modified
-          UserConfig[:windows_geometry] = geometry end end
+          UserConfig[:windows_geometry] = geometry
+        end
+      end
       false
-}
-    window.ssc('destroy') {
+    end
+    window.ssc('destroy') do
       Delayer.freeze
       window.destroy
       Mainloop.reserve_exit
       false
-    }
-    window.ssc(:focus_in_event) {
+    end
+    window.ssc(:focus_in_event) do
       i_window.active!(true, true)
       false
-    }
-    window.ssc('key_press_event') { |_widget, event|
+    end
+    window.ssc('key_press_event') do |_widget, event|
       Plugin::GUI.keypress(Gtk.keyname([event.keyval, event.state]), i_window)
-}
+    end
     window.show_all
   end
 
   on_gui_window_change_icon do |i_window, icon|
     window = widgetof(i_window)
     if window
-      window.icon = icon.load_pixbuf(width: 256, height: 256) {|pb|
-        window.icon = pb if not window.destroyed?
-      }
+      window.icon = icon.load_pixbuf(width: 256, height: 256) do |pb|
+        window.icon = pb unless window.destroyed?
+      end
     end
   end
 
   # ペイン作成。
   # ペインはGtk::NoteBook
   on_pane_created do |i_pane|
+    tabpos = %i[top bottom left right].freeze
     # pane => Gtk::Notebook
     pane = create_pane(i_pane)
     pane.group_name = '0'
     pane.scrollable = true
     pane.show_border = false
-    pane.set_tab_pos(TABPOS[UserConfig[:tab_position]])
+    pane.set_tab_pos(tabpos[UserConfig[:tab_position]])
     pane.hexpand = true
     tab_position_listener = on_userconfig_modify do |key, val|
       next if key != :tab_position
       if pane.destroyed?
         tab_position_listener.detach
       else
-        pane.set_tab_pos(TABPOS[val])
+        pane.set_tab_pos(tabpos[val])
       end
     end
-    pane.ssc(:page_reordered) { |_this, tabcontainer, index|
+    pane.ssc(:page_reordered) do |_this, tabcontainer, index|
       Plugin.call(:rewind_window_order, i_pane.parent) if i_pane.parent
       i_tab = tabcontainer.i_tab
       if i_tab
         i_pane.reorder_child(i_tab, index) end
       Plugin.call(:after_gui_tab_reordered, i_tab)
       false
-}
+    end
     pane.ssc :switch_page do |_, tab|
       i_pane.set_active_child(tab.i_tab, true)
     end
-    pane.signal_connect(:page_added) { |_this, tabcontainer, index|
+    pane.signal_connect(:page_added) do |_this, tabcontainer, index|
       type_strict tabcontainer => Plugin::Gtk3::TabContainer
       Plugin.call(:rewind_window_order, i_pane.parent) if i_pane.parent
       i_tab = tabcontainer.i_tab
@@ -136,16 +140,16 @@ Plugin.create :gtk3 do
       Plugin.call(:after_gui_tab_reparent, i_tab, i_tab.parent, i_pane)
       i_pane.add_child(i_tab, index)
       false
-}
+    end
     # 子が無くなった時 : このpaneを削除
-    pane.signal_connect(:page_removed) {
-      if (not(pane.destroyed?)) && pane.children.empty? && pane.parent
+    pane.signal_connect(:page_removed) do
+      if !pane.destroyed? && pane.children.empty? && pane.parent
         pane.parent.remove(pane)
         tab_position_listener.detach
         pane_order_delete(i_pane)
         i_pane.destroy end
       false
-}
+    end
   end
 
   # タブ作成。
@@ -155,7 +159,7 @@ Plugin.create :gtk3 do
     if @tabs_promise[i_tab.slug]
       @tabs_promise[i_tab.slug].call(tab)
       @tabs_promise.delete(i_tab.slug) end
-end
+  end
 
   on_cluster_created do |i_cluster|
     pane = create_pane(i_cluster)
@@ -171,7 +175,7 @@ end
 
   on_fragment_created do |i_fragment|
     create_tab(i_fragment)
-end
+  end
 
   # タブを作成する
   # ==== Args
@@ -184,26 +188,26 @@ end
     tab.visible_window = false
     @slug_dictionary.add(i_tab, tab)
     tab_update_icon(i_tab)
-    tab.ssc(:focus_in_event) {
+    tab.ssc(:focus_in_event) do
       i_tab.active!(true, true)
       false
-    }
-    tab.ssc(:key_press_event) { |_widget, event|
+    end
+    tab.ssc(:key_press_event) do |_widget, event|
       Plugin::GUI.keypress(Gtk.keyname([event.keyval, event.state]), i_tab)
-}
-    tab.ssc(:button_press_event) { |_this, event|
+    end
+    tab.ssc(:button_press_event) do |_this, event|
       if event.button == 3
         Plugin::GUI::Command.menu_pop(i_tab)
       else
         Plugin::GUI.keypress(Gtk.buttonname([event.event_type, event.button, event.state]), i_tab)
       end
       false
-}
-    tab.ssc(:destroy) {
+    end
+    tab.ssc(:destroy) do
       i_tab.destroy
       false
-}
-    tab.show_all 
+    end
+    tab.show_all
   end
 
   on_tab_toolbar_created do |i_tab_toolbar|
@@ -234,9 +238,9 @@ end
 
   on_gui_tab_join_pane do |i_tab, i_pane|
     i_widget = i_tab.children.first
-    next if not i_widget
+    next unless i_widget
     widget = widgetof(i_widget)
-    next if not widget
+    next unless widget
     tab = widgetof(i_tab)
     pane = widgetof(i_pane)
     old_pane = widget.get_ancestor(Gtk::Notebook)
@@ -247,11 +251,11 @@ end
           tab.parent.remove_page(page_num)
         else
           raise Plugin::Gtk::GtkError, "#{tab} not found in #{tab.parent}" end end
-      i_tab.children.each { |i_child|
+      i_tab.children.each do |i_child|
         w_child = widgetof(i_child)
         w_child.parent.remove(w_child)
         widget_join_tab(i_tab, w_child)
-}
+      end
       tab.show_all end
     Plugin.call(:rewind_window_order, i_pane.parent) if i_pane.parent
   end
@@ -259,68 +263,68 @@ end
   on_gui_timeline_join_tab do |i_timeline, i_tab|
     widget = widgetof(i_timeline)
     widget_join_tab(i_tab, widget) if widget
-end
+  end
 
   on_gui_cluster_join_tab do |i_cluster, i_tab|
     widget = widgetof(i_cluster)
     widget_join_tab(i_tab, widget) if widget
-end
+  end
 
   on_gui_timeline_add_messages do |i_timeline, messages|
     timeline = widgetof(i_timeline)
-    timeline.bulk_add(messages) if timeline && (not timeline.destroyed?)
-end
+    timeline.bulk_add(messages) if timeline && !timeline.destroyed?
+  end
 
   on_gui_postbox_join_widget do |i_postbox|
     type_strict i_postbox => Plugin::GUI::Postbox
     i_postbox_parent = i_postbox.parent
-    next if not i_postbox_parent
+    next unless i_postbox_parent
     postbox_parent = widgetof(i_postbox_parent)
-    next if not postbox_parent
+    next unless postbox_parent
     postbox = @slug_dictionary.add(i_postbox, postbox_parent.add_postbox(i_postbox))
-    postbox.post.ssc(:focus_in_event) {
+    postbox.post.ssc(:focus_in_event) do
       i_postbox.active!(true, true)
       false
-}
+    end
 
-    postbox.post.ssc('populate-popup') { |_widget, menu|
+    postbox.post.ssc('populate-popup') do |_widget, menu|
       (event, items) = Plugin::GUI::Command.get_menu_items(i_postbox)
 
-      menu.append(Gtk::SeparatorMenuItem.new) if !items.empty?
+      menu.append(Gtk::SeparatorMenuItem.new) unless items.empty?
       menu2 = Gtk::ContextMenu.new(*items).build!(i_postbox, event, menu)
       menu2.show_all
       true
-}
+    end
 
-    postbox.post.ssc('key_press_event') { |_widget, event|
+    postbox.post.ssc('key_press_event') do |_widget, event|
       Plugin::GUI.keypress(Gtk.keyname([event.keyval, event.state]), i_postbox)
-}
-    postbox.post.ssc(:destroy) {
+    end
+    postbox.post.ssc(:destroy) do
       i_postbox.destroy
       false
-}
+    end
   end
 
   on_gui_tab_change_icon do |i_tab|
     tab_update_icon(i_tab)
-end
+  end
 
   on_tab_toolbar_rewind do |i_tab_toolbar|
     tab_toolbar = widgetof(i_tab_toolbar)
     tab_toolbar&.set_button
-end
+  end
 
   on_gui_contextmenu do |event, contextmenu|
     widget = widgetof(event.widget)
     if widget
-      Gtk::ContextMenu.new(*contextmenu).popup(widget, event) end
-end
+      Gtk::ContextMenu.new(*contextmenu).popup(widget, event)
+    end
+  end
 
   on_gui_timeline_clear do |i_timeline|
     timeline = widgetof(i_timeline)
-    if timeline
-      timeline.clear end
-end
+    timeline&.clear
+  end
 
   on_gui_timeline_scroll do |i_timeline, to|
     timeline = widgetof(i_timeline) or next
@@ -376,20 +380,22 @@ end
   # 必要ならば、ウィジェットの実体もあわせて削除する。
   on_gui_destroy do |i_widget|
     widget = widgetof(i_widget)
-    if widget && (not widget.destroyed?)
+    if widget && !widget.destroyed?
       if i_widget.is_a?(Plugin::GUI::Tab) && i_widget.parent
         pane = widgetof(i_widget.parent)
-        if pane
-          pane.n_pages.times { |pagenum|
-            if widget == pane.get_tab_label(pane.get_nth_page(pagenum))
-              Plugin.call(:rewind_window_order, i_widget.parent.parent)
-              pane.remove_page(pagenum)
-              break end
-} end
+        pane&.n_pages&.times do |pagenum|
+          if widget == pane.get_tab_label(pane.get_nth_page(pagenum))
+            Plugin.call(:rewind_window_order, i_widget.parent.parent)
+            pane.remove_page(pagenum)
+            break
+          end
+        end
       else
-        widget.parent.remove(widget) if widget.parent
-        widget.destroy end end
-end
+        widget.parent&.remove(widget)
+        widget.destroy
+      end
+    end
+  end
 
   # 互換性のため
   on_mui_tab_regist do |container, name, icon|
@@ -399,31 +405,31 @@ end
     i_container = Plugin::GUI::TabChildWidget.instance
     @slug_dictionary.add(i_container, container)
     i_tab << i_container
-    @tabs_promise[i_tab.slug] = (@tabs_promise[i_tab.slug] || Deferred.new).next { |_tab|
+    @tabs_promise[i_tab.slug] = (@tabs_promise[i_tab.slug] || Deferred.new).next do |_tab|
       widget_join_tab(i_tab, container.show_all)
-}
-end
+    end
+  end
 
   # Gtkオブジェクトをタブに入れる
   on_gui_nativewidget_join_tab do |i_tab, i_container, container|
     @slug_dictionary.add(i_container, container)
     widget_join_tab(i_tab, container.show_all)
-end
+  end
 
   on_gui_nativewidget_join_fragment do |i_fragment, i_container, container|
     @slug_dictionary.add(i_container, container)
     widget_join_tab(i_fragment, container.show_all)
-end
+  end
 
   on_gui_window_rewindstatus do |_i_window, text, expire|
     window = @slug_dictionary.get(Plugin::GUI::Window, :default)
-    next if not window
+    next unless window
     statusbar = window.statusbar
     cid = statusbar.get_context_id('system')
     mid = statusbar.push(cid, text)
     if expire != 0
       Delayer.new(delay: expire) do
-        if not statusbar.destroyed?
+        unless statusbar.destroyed?
           statusbar.remove(cid, mid)
         end
       end
@@ -432,7 +438,7 @@ end
 
   on_gui_child_activated do |i_parent, i_child, activated_by_toolkit|
     type_strict i_parent => Plugin::GUI::HierarchyParent, i_child => Plugin::GUI::HierarchyChild
-    if !activated_by_toolkit
+    unless activated_by_toolkit
       if i_child.is_a?(Plugin::GUI::TabLike)
         i_pane = i_parent
         i_tab = i_child
@@ -448,15 +454,21 @@ end
             if widget.respond_to? :active
               widget.active
             else
-              window.set_focus(widget) end end end end end
-end
+              window.set_focus(widget)
+            end
+          end
+        end
+      end
+    end
+  end
 
   on_posted do |_service, messages|
-    messages.each { |message|
-      if (replyto_source = message.replyto_source)
-        Plugin::Gtk3::Timeline.update_rows replyto_source
+    messages.each do |message|
+      replyto_source = message.replyto_source
+      if replyto_source
+        Plugin::Gtk3::Timeline.update_rows(replyto_source)
       end
-    }
+    end
   end
 
   on_message_modified(&Plugin::Gtk3::Timeline.method(:update_rows))
@@ -486,10 +498,10 @@ end
   filter_gui_postbox_input_editable do |i_postbox, editable|
     postbox = widgetof(i_postbox)
     if postbox
-      [i_postbox, postbox && postbox.post.editable?]
+      [i_postbox, postbox&.post&.editable?]
     else
       [i_postbox, editable] end
-end
+  end
 
   filter_gui_timeline_cursor_position do |_i_timeline, _y|
     raise NotImplementedError
@@ -500,16 +512,17 @@ end
     if timeline
       [i_timeline, messages + timeline.selected_rows.map(&:model)]
     else
-      [i_timeline, messages] end
-end
+      [i_timeline, messages]
+    end
+  end
 
   filter_gui_timeline_selected_text do |i_timeline, message, text|
     timeline = widgetof(i_timeline)
-    next [i_timeline, message, text] if not timeline
+    next [i_timeline, message, text] unless timeline
     record = timeline.selected_rows.find { |row| row.model == message }
-    next [i_timeline, message, text] if not record
+    next [i_timeline, message, text] unless record
     range = record.textselector_range
-    next [i_timeline, message, text] if not range
+    next [i_timeline, message, text] unless range
     if UserConfig[:miraclepainter_expand_custom_emoji]
       adjust = score_of(message).each_with_object(Hash.new(0)) do |note, state|
         if note.respond_to?(:inline_photo)
@@ -533,12 +546,13 @@ end
     if i_widget.is_a? Plugin::GUI::Widget
       [!widgetof(i_widget)]
     else
-      [i_widget] end
-end
+      [i_widget]
+    end
+  end
 
   filter_gui_get_gtk_widget do |i_widget|
     [widgetof(i_widget)]
-end
+  end
 
   on_gui_dialog do |plugin, title, default, proc, promise|
     Plugin::Gtk3::Dialog.open(
@@ -552,7 +566,7 @@ end
   end
 
   filter_before_mainloop_exit do
-    if !@slug_dictionary.widgets(Plugin::GUI::Window).all?(&:destroyed?)
+    unless @slug_dictionary.widgets(Plugin::GUI::Window).all?(&:destroyed?)
       error 'Filter before_mainloop_exit was canceled because window already exists.'
       Plugin.filter_cancel!
     end
@@ -565,43 +579,45 @@ end
   # [widget] Gtkウィジェット
   def widget_join_tab(i_tab, widget)
     tab = widgetof(i_tab)
-    return false if not tab
+    return false unless tab
     i_pane = i_tab.parent
-    return false if not i_pane
+    return false unless i_pane
     pane = widgetof(i_pane)
-    return false if not pane
+    return false unless pane
     is_tab = i_tab.is_a?(Plugin::GUI::Tab)
-    has_child = is_tab and
-      not(i_tab.temporary_tab?) and
-      i_tab.children.none? { |child|
-            not child.is_a? Plugin::GUI::TabToolbar
-})
+    has_child = is_tab &&
+                !i_tab.temporary_tab? &&
+                i_tab.children.any?(Plugin::GUI::TabToolbar)
     if has_child
-      Plugin.call(:rewind_window_order, i_pane.parent) end
+      Plugin.call(:rewind_window_order, i_pane.parent)
+    end
     container_index = pane.get_tab_pos_by_tab(tab)
     if container_index
       container = pane.get_nth_page(container_index)
       if container
         widget.vexpand = i_tab.pack_rule[container.children.size]
-        return container.add(widget) end end
+        return container.add(widget)
+      end
+    end
     if tab.parent
-      raise Plugin::Gtk3::GtkError, "Gtk Widget #{tab.inspect} of Tab(#{i_tab.slug.inspect}) has parent Gtk Widget #{tab.parent.inspect}" end
+      raise Plugin::Gtk3::GtkError, "Gtk Widget #{tab.inspect} of Tab(#{i_tab.slug.inspect}) has parent Gtk Widget #{tab.parent.inspect}"
+    end
     container = Plugin::Gtk3::TabContainer.new(i_tab).show_all
-    container.ssc(:key_press_event) { |_w, event|
+    container.ssc(:key_press_event) do |_w, event|
       Plugin::GUI.keypress(Gtk.keyname([event.keyval, event.state]), i_tab)
-}
+    end
     widget.vexpand = i_tab.pack_rule[container.children.size]
     container.add(widget)
     pos = where_should_insert_it(
       i_tab,
-      pane.each_pages.map { |target_page|
+      pane.each_pages.map do |target_page|
         find_implement_widget_by_gtkwidget(pane.get_tab_label(target_page))
-      },
+      end,
       i_tab.parent.children
     )
     pane.insert_page(container, tab, pos)
     pane.set_tab_reorderable(container, true).set_tab_detachable(container, true)
-    true 
+    true
   end
 
   def tab_update_icon(i_tab)
@@ -614,7 +630,7 @@ end
         tab.add(Gtk::WebIcon.new(i_tab.icon, 24, 24).show)
       else
         tab.add(Gtk::Label.new(i_tab.name).show) end end
-    self 
+    self
   end
 
   def get_window_geometry(slug)
@@ -631,32 +647,32 @@ end
   def create_pane(i_pane)
     pane = Gtk::Notebook.new
     @slug_dictionary.add(i_pane, pane)
-    pane.ssc('key_press_event') { |_widget, event|
+    pane.ssc('key_press_event') do |_widget, event|
       Plugin::GUI.keypress(Gtk.keyname([event.keyval, event.state]), i_pane)
-}
-    pane.ssc(:destroy) {
+    end
+    pane.ssc(:destroy) do
       i_pane.destroy if i_pane.destroyed?
       false
-}
-    pane.show_all 
+    end
+    pane.show_all
   end
 
   # ウィンドウ内のペイン、タブの現在の順序を設定に保存する
   on_rewind_window_order do |i_window|
     if i_window.slug == :default
       panes_order = i_window.children.select { |i_pane|
-          i_pane.is_a?(Plugin::GUI::Pane)
-        }.map { |i_pane|
-          pane = widgetof(i_pane)
-          tab_order = pane.each_pages.map { |page|
-            find_implement_widget_by_gtkwidget(pane.get_tab_label(page))
-          }.select { |i_widget|
-            i_widget &&
-              !i_widget.temporary_tab? &&
-              i_widget.children.any? { |child| !child.is_a?(Plugin::GUI::TabToolbar) }
-          }.map(&:slug)
-          [i_pane.slug, tab_order] if !tab_order.empty?
-        }.compact.to_h
+                      i_pane.is_a?(Plugin::GUI::Pane)
+                    }.map { |i_pane|
+        pane = widgetof(i_pane)
+        tab_order = pane.each_pages.map { |page|
+          find_implement_widget_by_gtkwidget(pane.get_tab_label(page))
+        }.select { |i_widget|
+          i_widget &&
+            !i_widget.temporary_tab? &&
+            i_widget.children.any? { |child| !child.is_a?(Plugin::GUI::TabToolbar) }
+        }.map(&:slug)
+        [i_pane.slug, tab_order] unless tab_order.empty?
+      }.compact.to_h
       ui_tab_order = (UserConfig[:ui_tab_order] || {}).melt
       ui_tab_order[i_window.slug] = panes_order
       UserConfig[:ui_tab_order] = ui_tab_order
@@ -682,10 +698,11 @@ end
   def widgetof(cuscadable)
     type_strict cuscadable => :slug
     result = @slug_dictionary.get(cuscadable)
-    if result && result.destroyed?
+    if result&.destroyed?
       nil
     else
-      result end 
+      result
+    end
   end
 
   # Gtkオブジェクト _widget_ に対応するウィジェットのオブジェクトを返す
@@ -694,7 +711,7 @@ end
   # ==== Return
   # _widget_ に対応するウィジェットオブジェクトまたは偽
   def find_implement_widget_by_gtkwidget(widget)
-    @slug_dictionary.imaginally_by_gtk(widget) 
+    @slug_dictionary.imaginally_by_gtk(widget)
   end
 
   # timeline_maxを取得するフィルタ
@@ -726,5 +743,6 @@ end
 end
 
 module Plugin::Gtk3
-  class GtkError < StandardError
-  end end
+  class GtkError < Exception # rubocop:disable Lint/InheritException
+  end
+end

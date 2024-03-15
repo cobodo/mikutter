@@ -33,7 +33,9 @@ Stringが列挙されるEnumerableを受け取り、それらを順番に連結�
         data_accumlator = []
         @stream.to_enum.each do |chunk|
           offset = 0
-          while index = chunk.index("\n", offset)
+          loop do
+            index = chunk.index("\n", offset)
+            break unless index
             yielder << [*data_accumlator, chunk[offset...index]].join.freeze
             data_accumlator = []
             offset = index + 1

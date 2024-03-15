@@ -19,7 +19,6 @@ UserConfig[:timeline_max] ||= 200
 class Gtk::TimeLine < Gtk::Box
 
   include Gtk::TimeLineUtils
-  include Gtk::TimelineDarkMatterPurification
 
   attr_reader :tl
 

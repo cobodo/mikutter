@@ -14,6 +14,14 @@ module Plugin::ActivityGtk
       ssc(:row_activated, &self.class.open_block)
     end
 
+    def self.open_block
+      ->(treeview, path, _column) {
+        iter = treeview.model.get_iter(path)
+        Plugin.call(:open, iter[MODEL])
+        false
+      }
+    end
+
     def set(models)
       model.clear
       models.each do |record|
@@ -57,14 +65,6 @@ module Plugin::ActivityGtk
       col = Gtk::TreeViewColumn.new('title', Gtk::CellRendererText.new, text: 2)
       col.resizable = false
       append_column(col)
-    end
-
-    def self.open_block
-      ->(treeview, path, _column) {
-        iter = treeview.model.get_iter(path)
-        Plugin.call(:open, iter[MODEL])
-        false
-      }
     end
   end
 end

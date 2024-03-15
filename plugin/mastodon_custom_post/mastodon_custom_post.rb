@@ -18,7 +18,7 @@ Plugin.create(:mastodon_custom_post) do
     body = postbox.widget_post.buffer.text
     reply_to = postbox.mastodon_get_reply_to
 
-    dialog _('カスタム投稿') do
+    dialog _('カスタム投稿') {
       # オプションを並べる
       multitext _('CW警告文'), :spoiler_text
       self[:body] = body
@@ -63,7 +63,7 @@ Plugin.create(:mastodon_custom_post) do
         boolean _('複数選択可にする'), :poll_multiple
         boolean _('終了するまで結果を表示しない'), :poll_hide_totals
       end
-    end.next do |result|
+    }.next do |result|
       # 投稿
       # まず画像をアップロード
       media_ids = []

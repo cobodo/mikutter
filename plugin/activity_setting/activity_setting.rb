@@ -18,38 +18,40 @@ UserConfig[:activity_kind_order] ||= %w[
 ]
 
 Plugin.create(:activity_setting) do
-  def gen_listener_for_visible_check(uc, kind)
-    UserConfig[uc] ||= []
+  def gen_listener_for_visible_check(config_key, kind)
+    UserConfig[config_key] ||= []
     Plugin::Settings::Listener.new \
       get: -> {
              begin
-               UserConfig[uc].include?(kind)
+               UserConfig[config_key].include?(kind)
              rescue StandardError
                false
              end
            },
       set: ->(value) do
              if value
-               UserConfig[uc] += [kind]
+               UserConfig[config_key] += [kind]
              else
-               UserConfig[uc] -= [kind] end
+               UserConfig[config_key] -= [kind]
+             end
            end
   end
 
-  def gen_listener_for_invisible_check(uc, kind)
-    UserConfig[uc] ||= []
+  def gen_listener_for_invisible_check(config_key, kind)
+    UserConfig[config_key] ||= []
     Plugin::Settings::Listener.new \
       get: -> {
              begin
-               !UserConfig[uc].include?(kind)
+               !UserConfig[config_key].include?(kind)
              rescue StandardError
                true
              end
            },
       set: ->(value) do
              if value
-               UserConfig[uc] -= [kind] else
-                                          UserConfig[uc] += [kind]
+               UserConfig[config_key] -= [kind]
+             else
+               UserConfig[config_key] += [kind]
              end
            end
   end

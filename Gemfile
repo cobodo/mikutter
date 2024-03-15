@@ -3,7 +3,8 @@ def source(url)
   @loaded ||= {}
   unless @loaded[url]
     @loaded[url] = true
-    __source_distinct__(url) end
+    __source_distinct__(url)
+  end
 end
 
 source 'https://rubygems.org'
@@ -16,6 +17,7 @@ group :default do
   gem 'delayer-deferred', '>= 2.2.0', '< 3.0'
   gem 'diva', '>= 2.0.1', '< 3.0'
   gem 'memoist', '>= 0.16.2', '< 0.17'
+  gem 'oauth', '>= 0.5.8'
   gem 'pluggaloid', '>= 1.7.0', '< 2.0'
   gem 'typed-array', '>= 0.1.2', '< 0.2'
 end
@@ -29,9 +31,9 @@ end
 
 group :plugin do
   Dir.glob(File.expand_path(File.join(__dir__, 'plugin/*/Gemfile'))) do |path|
-    eval File.read(path)
+    eval File.read(path) # rubocop:disable Security/Eval
   end
   Dir.glob(File.join(File.expand_path(ENV['MIKUTTER_CONFROOT'] || '~/.mikutter'), 'plugin/*/Gemfile')) do |path|
-    eval File.read(path), binding, path
+    eval File.read(path), binding, path # rubocop:disable Security/Eval
   end
 end

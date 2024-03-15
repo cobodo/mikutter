@@ -5,6 +5,7 @@
 require 'mui/gtk_tree_view_pretty_scroll'
 
 require_relative 'model_selector'
+require_relative 'activity_view'
 
 require 'set'
 
@@ -12,60 +13,28 @@ require 'set'
 UserConfig[:activity_max] ||= 1000
 
 Plugin.create(:activity_gtk) do
-  class ActivityView < Gtk::CompatListView
-    include ::Gtk::TreeViewPrettyScroll
-
-    ICON = 0
-    KIND = 1
-    TITLE = 2
-    DATE = 3
-    MODEL = 4
-    URI = 5
-
-    def initialize(plugin)
-      type_strict plugin => Plugin
-      @plugin = plugin
-      super()
-    end
-
-    def column_schemer
-      [{ kind: :pixbuf, type: GdkPixbuf::Pixbuf, label: 'icon' }, # ICON
-       { kind: :text, type: String, label: _('種類') },      # KIND
-       { kind: :text, type: String, label: _('説明') },      # TITLE
-       { kind: :text, type: String, label: _('時刻') },      # DATE
-       { type: Plugin::Activity::Activity },                         # Activity Model
-       { type: String }                                              # URI
-      ].freeze
-    end
-
-    def method_missing(...)
-      @plugin.__send__(...)
-    end
-  end
-
   @contains_uris = Set.new
 
   # そのイベントをミュートするかどうかを返す(trueなら表示しない)
   def mute?(params)
     mute_kind = UserConfig[:activity_mute_kind]
     if mute_kind.is_a?(Array) && (mute_kind.map(&:to_s).include? params[:kind].to_s)
-      return trueend
+      return true
+    end
     mute_kind_related = UserConfig[:activity_mute_kind_related]
-    if mute_kind_related && (mute_kind_related.map(&:to_s).include?(params[:kind].to_s) && !params[:related])
-      return trueend
-    false
+    mute_kind_related && (mute_kind_related.map(&:to_s).include?(params[:kind].to_s) && !params[:related])
   end
 
   # アクティビティの古い通知を一定時間後に消す
   def reset_activity(model)
     return if model.destroyed?
     Delayer.new(delay: 60) do
-      if !model.destroyed?
+      unless model.destroyed?
         iters = model.to_enum(:each).to_a
         remove_count = iters.size - UserConfig[:activity_max]
         if remove_count > 0
           iters[-remove_count, remove_count].each do |_m, _p, iter|
-            @contains_uris.delete(iter[ActivityView::URI])
+            @contains_uris.delete(iter[Plugin::ActivityGtk::ActivityView::URI])
             model.remove(iter)
           end
         end
@@ -81,14 +50,14 @@ Plugin.create(:activity_gtk) do
         selected_iter = tree_model.to_enum(:each).lazy.map { |_m, _p, iter|
           iter
         }.find do |iter|
-          iter[ActivityView::URI] == uri_string
+          iter[Plugin::ActivityGtk::ActivityView::URI] == uri_string
         end
-        selected_iter[ActivityView::ICON] = loaded_icon if selected_iter
+        selected_iter[Plugin::ActivityGtk::ActivityView::ICON] = loaded_icon if selected_iter
       end
     }
   end
 
-  activity_view = ActivityView.new(self)
+  activity_view = Plugin::ActivityGtk::ActivityView.new(self)
   activity_view_sw = Gtk::ScrolledWindow.new.add activity_view
   activity_description = Gtk::IntelligentTextview.new
   activity_status = Gtk::Label.new
@@ -115,8 +84,8 @@ Plugin.create(:activity_gtk) do
         }
         .add(activity_description))
                     .add(Gtk::ScrolledWindow.new.tap do |w|
-             w.set_policy(:automatic, :never)
-             w.add(activity_model_selector)
+                           w.set_policy(:automatic, :never)
+                           w.add(activity_model_selector)
                          end)
                     .add(activity_status)
 
@@ -130,9 +99,9 @@ Plugin.create(:activity_gtk) do
   activity_view.ssc('cursor-changed') do |this|
     iter = this.selection.selected
     if iter
-      activity_description.rewind(iter[ActivityView::MODEL].description)
-      activity_status.set_text(iter[ActivityView::DATE])
-      activity_model_selector.set(iter[ActivityView::MODEL].children)
+      activity_description.rewind(iter[Plugin::ActivityGtk::ActivityView::MODEL].description)
+      activity_status.set_text(iter[Plugin::ActivityGtk::ActivityView::DATE])
+      activity_model_selector.set(iter[Plugin::ActivityGtk::ActivityView::MODEL].children)
     end
     false
   end
@@ -141,7 +110,7 @@ Plugin.create(:activity_gtk) do
   # plugin, kind, title, icon, date, service
   on_modify_activity do |params|
     next if activity_view.destroyed?
-    if !mute?(params)
+    unless mute?(params)
       params = params.dup
       case params[:icon]
       when GdkPixbuf::Pixbuf
@@ -159,13 +128,13 @@ Plugin.create(:activity_gtk) do
       @contains_uris << model.uri.to_s
       iter = activity_view.model.prepend
       if model.icon
-        iter[ActivityView::ICON] = model.icon.load_pixbuf(width: 24, height: 24, &gen_icon_modifier(activity_view.model, model))
+        iter[Plugin::ActivityGtk::ActivityView::ICON] = model.icon.load_pixbuf(width: 24, height: 24, &gen_icon_modifier(activity_view.model, model))
       end
-      iter[ActivityView::KIND] = model.kind
-      iter[ActivityView::TITLE] = model.title
-      iter[ActivityView::DATE] = model.created.strftime('%Y/%m/%d %H:%M:%S')
-      iter[ActivityView::MODEL] = model
-      iter[ActivityView::URI] = model.uri.to_s
+      iter[Plugin::ActivityGtk::ActivityView::KIND] = model.kind
+      iter[Plugin::ActivityGtk::ActivityView::TITLE] = model.title
+      iter[Plugin::ActivityGtk::ActivityView::DATE] = model.created.strftime('%Y/%m/%d %H:%M:%S')
+      iter[Plugin::ActivityGtk::ActivityView::MODEL] = model
+      iter[Plugin::ActivityGtk::ActivityView::URI] = model.uri.to_s
       if (UserConfig[:activity_show_timeline] || []).map(&:to_s).include?(model.kind)
         Plugin.call(:update, nil, [Mikutter::System::Message.new(description: model.description, source: model.plugin_slug.to_s, created: model.created)])
       end

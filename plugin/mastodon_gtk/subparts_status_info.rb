@@ -1,38 +1,33 @@
 class Gdk::SubPartsMastodonStatusInfo < Gdk::SubParts
   DEFAULT_ICON_SIZE = 20
+  ICON_NAME = {
+    'unlisted' => Skin[:unlisted],
+    'private' => Skin[:protected],
+    'direct' => Skin[:directmessage]
+  }.freeze
 
   register
 
-  def get_photo(filename)
-    return nil unless filename
-    path = Pathname(__dir__) / 'icon' / filename
-    uri = Diva::URI.new("file://#{path}")
-    Plugin.collect(:photo_filter, uri, Pluggaloid::COLLECT).first
-  end
-
-  def filename(visibility)
-    # アイコン素材取得元→ http://icooon-mono.com/license/
-    case visibility
-    when 'unlisted'
-      'unlisted.png'
-    when 'private'
-      'private.png'
-    when 'direct'
-      'direct.png'
-    end
-  end
-
   def icon_pixbuf
-    return nil unless helper.message.respond_to?(:visibility)
-    photo = get_photo(filename(helper.message.visibility))
-    photo&.pixbuf(width: icon_size.width, height: icon_size.height)
+    ICON_NAME[helper.message.visibility]&.pixbuf(width: icon_size.width, height: icon_size.height)
   end
 
   def show_icon?
-    return true if UserConfig[:mastodon_show_subparts_bot] && helper.message.user.respond_to?(:bot) && helper.message.user.bot
-    return true if UserConfig[:mastodon_show_subparts_pin] && helper.message.respond_to?(:pinned?) && helper.message.pinned?
-    return true if UserConfig[:mastodon_show_subparts_visibility] && helper.message.respond_to?(:visibility) && filename(helper.message.visibility)
-    false
+    (UserConfig[:mastodon_show_subparts_bot] && bot?) ||
+      (UserConfig[:mastodon_show_subparts_pin] && pinned?) ||
+      (UserConfig[:mastodon_show_subparts_visibility] && odd_visibility?)
+  end
+
+  def bot?
+    helper.message.user.respond_to?(:bot) && helper.message.user.bot
+  end
+
+  def pinned?
+    helper.message.respond_to?(:pinned) && helper.message.pinned
+  end
+
+  def odd_visibility?
+    helper.message.respond_to?(:visibility) && ICON_NAME.has_key?(helper.message.visibility)
   end
 
   def visibility_text(visibility)
@@ -56,61 +51,69 @@ class Gdk::SubPartsMastodonStatusInfo < Gdk::SubParts
 
   def render(context)
     if helper.visible? && show_icon?
-      if helper.message.user.respond_to?(:bot) && helper.message.user.bot
-        bot_pixbuf = get_photo('bot.png')&.pixbuf(width: icon_size.width, height: icon_size.height)
-      end
-      if helper.message.respond_to?(:pinned?) && helper.message.pinned?
-        pin_pixbuf = get_photo('pin.png')&.pixbuf(width: icon_size.width, height: icon_size.height)
-      end
-      visibility_pixbuf = icon_pixbuf
       context.save do
         context.translate(0, margin)
-
-        if UserConfig[:mastodon_show_subparts_bot] && bot_pixbuf
-          context.translate(margin, 0)
-          context.set_source_pixbuf(bot_pixbuf)
-          context.paint
-
-          context.translate(icon_size.width + margin, 0)
-          layout = context.create_pango_layout
-          layout.font_description = helper.font_description(UserConfig[:mumble_basic_font])
-          layout.text = Plugin[:mastodon]._('bot')
-          bot_text_width = layout.extents[1].width / Pango::SCALE
-          context.set_source_rgb(*(UserConfig[:mumble_basic_color] || [0, 0, 0]).map { |c| c.to_f / 65536 })
-          context.show_pango_layout(layout)
-          context.translate(bot_text_width, 0)
-        end
-
-        if UserConfig[:mastodon_show_subparts_pin] && pin_pixbuf
-          context.translate(margin, 0)
-          context.set_source_pixbuf(pin_pixbuf)
-          context.paint
-
-          context.translate(icon_size.width + margin, 0)
-          layout = context.create_pango_layout
-          layout.font_description = helper.font_description(UserConfig[:mumble_basic_font])
-          layout.text = Plugin[:mastodon]._('ピン留め')
-          pin_text_width = layout.extents[1].width / Pango::SCALE
-          context.set_source_rgb(*(UserConfig[:mumble_basic_color] || [0, 0, 0]).map { |c| c.to_f / 65536 })
-          context.show_pango_layout(layout)
-          context.translate(pin_text_width, 0)
-        end
-
-        if UserConfig[:mastodon_show_subparts_visibility] && visibility_pixbuf
-          context.translate(margin, 0)
-
-          context.set_source_pixbuf(visibility_pixbuf)
-          context.paint
-
-          context.translate(icon_size.width + margin, 0)
-          layout = context.create_pango_layout
-          layout.font_description = helper.font_description(UserConfig[:mumble_basic_font])
-          layout.text = visibility_text(helper.message.visibility)
-          context.set_source_rgb(*(UserConfig[:mumble_basic_color] || [0, 0, 0]).map { |c| c.to_f / 65536 })
-          context.show_pango_layout(layout)
-        end
+        render_bot(context)
+        render_pin(context)
+        render_visibility(context)
       end
     end
+  end
+
+  def render_bot(context)
+    return unless UserConfig[:mastodon_show_subparts_bot] && bot?
+    context.translate(margin, 0)
+    context.set_source_pixbuf(
+      Skin[:underconstruction].pixbuf(width: icon_size.width, height: icon_size.height)
+    )
+    context.paint
+    context.translate(icon_size.width + margin, 0)
+    render_text(
+      context,
+      Plugin[:mastodon]._('bot'),
+      font_description: helper.font_description(UserConfig[:mumble_basic_font]),
+      color: UserConfig[:mumble_basic_color]
+    )
+  end
+
+  def render_pin(context)
+    return unless UserConfig[:mastodon_show_subparts_pin] && pinned?
+    context.translate(margin, 0)
+    context.set_source_pixbuf(
+      Skin[:underconstruction].pixbuf(width: icon_size.width, height: icon_size.height)
+    )
+    context.paint
+    context.translate(icon_size.width + margin, 0)
+    render_text(
+      context,
+      Plugin[:mastodon]._('ピン留め'),
+      font_description: helper.font_description(UserConfig[:mumble_basic_font]),
+      color: UserConfig[:mumble_basic_color]
+    )
+  end
+
+  def render_visibility(context)
+    return unless UserConfig[:mastodon_show_subparts_visibility] && odd_visibility?
+    context.translate(margin, 0)
+    context.set_source_pixbuf(icon_pixbuf)
+    context.paint
+    context.translate(icon_size.width + margin, 0)
+    render_text(
+      context,
+      visibility_text(helper.message.visibility),
+      font_description: helper.font_description(UserConfig[:mumble_basic_font]),
+      color: UserConfig[:mumble_basic_color]
+    )
+  end
+
+  def render_text(context, text, font_description: nil, color: nil)
+    layout = context.create_pango_layout
+    layout.font_description = font_description
+    layout.text = text
+    bot_text_width = layout.extents[1].width / Pango::SCALE
+    context.set_source_rgb(*(color || [0, 0, 0]).map { |c| c.to_f / 65536 })
+    context.show_pango_layout(layout)
+    context.translate(bot_text_width, 0)
   end
 
   def margin
@@ -118,10 +121,7 @@ class Gdk::SubPartsMastodonStatusInfo < Gdk::SubParts
   end
 
   def icon_size
-    @icon_size ||= begin
-      size = Gdk.scale DEFAULT_ICON_SIZE
-      Gdk::Rectangle.new(0, 0, size, size)
-    end
+    @icon_size ||= Gdk.scale(DEFAULT_ICON_SIZE).then { Gdk::Rectangle.new(0, 0, _1, _1) }
   end
 
   def height

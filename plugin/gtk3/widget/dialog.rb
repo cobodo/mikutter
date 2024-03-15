@@ -22,11 +22,11 @@ module Plugin::Gtk3
       dialog
     end
 
-    def initialize(title:, parent:, promise:, plugin:, default:, &p)
+    def initialize(title:, parent:, promise:, plugin:, default:, &proc)
       super(title: title, parent: parent)
       @plugin = plugin
       @promise = promise
-      @container = Container.new(plugin, default.to_h.dup, &p)
+      @container = Container.new(plugin, default.to_h.dup, &proc)
       @container.error_observer = self
       child.add @container
       set_size_request(480, 300)
@@ -107,8 +107,8 @@ module Plugin::Gtk3
           @result = values.result_of_proc
         end
 
-        def [](k)
-          @values[k.to_sym]
+        def [](key)
+          @values[key.to_sym]
         end
 
         def to_h
@@ -175,8 +175,8 @@ module Plugin::Gtk3
       # {エレメントのキー: 値} のように書くことで、複数同時に設定できる。
       # 既に置かれたエレメントの内容がこのメソッドによって書き換わることはないので、
       # エレメントを配置する前に呼び出す必要がある。
-      def set_value(v={})
-        @values.merge!(v)
+      def set_value(values={})
+        @values.merge!(values)
       end
 
       # dialog DSLから利用するメソッド。
@@ -191,13 +191,13 @@ module Plugin::Gtk3
         self.class.new(@plugin, @values)
       end
 
-      def initialize(plugin, default={}, &p)
+      def initialize(plugin, default={}, &proc)
         @plugin = plugin
         @values = default
-        @proc = p
+        @proc = proc
         reset
 
-        super() {}
+        super() {} # noop
         self.margin = 30
         self.row_spacing = self.column_spacing = 12
       end

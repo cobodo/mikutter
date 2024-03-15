@@ -77,6 +77,11 @@ class Plugin::SettingsGtk::SettingDSL < Gtk::Grid
     end
   end
 
+  def respond_to_missing?(method, include_private)
+    method_name = method.to_s
+    method_name.start_with?('on') || method_name.start_with?('filter') || super
+  end
+
   private
 
   def default_handler_tag

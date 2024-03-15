@@ -29,11 +29,11 @@ class Plugin::ExtractGtk::DatasourceSelectBox < Gtk::HierarchycalSelectBox
 
   def copy_subscriber(datasource)
     ->(_optional=nil, _widget=nil) do
-      Gtk::Clipboard.copy(<<~EOM % { ds: datasource.to_sym.inspect })
+      Gtk::Clipboard.copy(<<~CODE % { ds: datasource.to_sym.inspect })
         subscribe(:extract_receive_message, %{ds}).each do |message|
         #{'  '}
         end
-      EOM
+      CODE
     end
   end
 

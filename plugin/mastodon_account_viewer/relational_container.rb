@@ -265,6 +265,10 @@ module Plugin::MastodonAccountViewer
       end
     end
 
+    # このメソッドを呼び出すと、フォローボタンとメニューボタンを非活性にする。
+    # _promise_ が解決されると、フォローボタンとメニューボタンを活性にする。
+    # @param promise [Delayer::Deferred] ボタン非活性中までに解決するPromise
+    # @return [Delayer::Deferred] ボタン活性化後に解決されるPromise
     def input_exclusive(promise)
       update_button_sensitivity(false)
       promise.next {
@@ -274,6 +278,10 @@ module Plugin::MastodonAccountViewer
       end
     end
 
+    # _&block_ を実行する。
+    # 変数 _@following_ , _@follower_ , _@blocked_ , _@mute_ が
+    # _&block_ 実行前後で変化した場合、その変化にしたがって
+    # フォロー・フォロワー関係の表示を変える。
     def relation_transaction(&block)
       if @transaction_level == 0
         begin

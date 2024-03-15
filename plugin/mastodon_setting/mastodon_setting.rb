@@ -48,11 +48,9 @@ Plugin.create :mastodon_setting do
 
   # 編集
   on_mastodon_instances_open_edit_dialog do |domain|
-    UserConfig[:mastodon_instances][domain]
-
-    dialog _('サーバー設定の編集') do
+    dialog _('サーバー設定の編集') {
       label _('サーバーのドメイン： %{domain}') % { domain: domain }
-    end.next do |result|
+    }.next do |result|
       Plugin.call(:mastodon_update_instance, result.domain)
     end
   end
@@ -60,9 +58,9 @@ Plugin.create :mastodon_setting do
   # 削除
   on_mastodon_instances_delete_with_confirm do |domain|
     next unless UserConfig[:mastodon_instances][domain]
-    dialog _('サーバー設定の削除') do
+    dialog _('サーバー設定の削除') {
       label _('サーバー %{domain} を削除しますか？') % { domain: domain }
-    end.next do
+    }.next do
       Plugin.call(:mastodon_delete_instance, domain)
     end
   end
