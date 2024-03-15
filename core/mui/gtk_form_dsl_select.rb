@@ -58,7 +58,7 @@ module Gtk::FormDSL
     def build_combo
       label = Gtk::Label.new @label_text
       combo = Gtk::ComboBoxText.new
-      @options.each_value { |text| combo.append text, text }
+      @options.each { |_, text| combo.append(text, text) }
       _, combo.active_id = @options.find { |value,| value == @formdsl[@config_key] }
       combo.ssc :changed do
         @formdsl[@config_key], = @options[combo.active]

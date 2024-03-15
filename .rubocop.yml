@@ -226,7 +226,7 @@ Style/ExponentialNotation:
   Enabled: true
 
 Style/HashEachMethods:
-  Enabled: true
+  Enabled: false
 
 Style/HashTransformKeys:
   Enabled: true

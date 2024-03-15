@@ -18,7 +18,7 @@ Plugin.create(:mastodon_custom_post) do
     body = postbox.widget_post.buffer.text
     reply_to = postbox.mastodon_get_reply_to
 
-    dialog _('カスタム投稿') {
+    dialog(_('カスタム投稿')) {
       # オプションを並べる
       multitext _('CW警告文'), :spoiler_text
       self[:body] = body
