@@ -119,7 +119,7 @@ module Plugin::Gtk3
     def bulk_remove(messages)
       messages.map { |message|
         @uri_mp_dict.delete(message.uri.to_s)
-      }.to_a.compact.each(&@listbox.method(:remove))
+      }.compact.each(&@listbox.method(:remove))
     end
 
     def clear
