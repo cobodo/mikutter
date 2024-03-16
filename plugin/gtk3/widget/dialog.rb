@@ -13,20 +13,20 @@ module Plugin::Gtk3
     # [promise:] 入力が完了・中断された時に呼ばれるDeferedオブジェクト
     # [plugin:] 呼び出し元のPluggaloid Plugin
     # [default:] エレメントのデフォルト値。{キー: デフォルト値}のようなHash
-    # [&proc] DSLブロック
+    # [&] DSLブロック
     # ==== Return
     # 作成されたDialogのインスタンス
-    def self.open(**kwrest, &proc)
-      dialog = new(**kwrest, &proc)
+    def self.open(**kwrest, &)
+      dialog = new(**kwrest, &)
       dialog.show_all
       dialog
     end
 
-    def initialize(title:, parent:, promise:, plugin:, default:, &proc)
+    def initialize(title:, parent:, promise:, plugin:, default:, &)
       super(title:, parent:)
       @plugin = plugin
       @promise = promise
-      @container = Container.new(plugin, default.to_h.dup, &proc)
+      @container = Container.new(plugin, default.to_h.dup, &)
       @container.error_observer = self
       child.add @container
       set_size_request(480, 300)

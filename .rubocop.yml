@@ -368,7 +368,7 @@ Style/StringChars: # new in 1.12
   Enabled: true
 Naming/BlockForwarding: # new in 1.24
   Enabled: true
-  EnforcedStyle: explicit
+  EnforcedStyle: anonymous
   BlockForwardingName: block
 Style/FileRead: # new in 1.24
   Enabled: true

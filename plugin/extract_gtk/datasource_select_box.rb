@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 class Plugin::ExtractGtk::DatasourceSelectBox < Gtk::HierarchycalSelectBox
-  def initialize(sources, &block)
-    super(datasources, sources, &block)
+  def initialize(sources, &)
+    super(datasources, sources, &)
   end
 
   def datasources

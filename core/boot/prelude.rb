@@ -5,12 +5,12 @@ module Prelude
   class NameError < RuntimeError; end
 
   module DSL
-    def namespace(name, &block)
+    def namespace(name, &)
       @namespaces ||= {}
       if toplevel? && Prelude.plugin_context[:slug].to_s != name.to_s
         raise NameError, '最上位のnamespaceはプラグインのslugと同じ名前にする必要があります'
       end
-      (@namespaces[name] ||= Namespace.new(self, name)).instance_eval(&block)
+      (@namespaces[name] ||= Namespace.new(self, name)).instance_eval(&)
     end
 
     def command(name, description: nil, &block)

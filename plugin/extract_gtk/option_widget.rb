@@ -41,8 +41,8 @@ class Plugin::ExtractGtk::OptionWidget < Gtk::Grid
     @extract.notify_update
   end
 
-  def method_missing(method, *, &block)
-    @plugin.send(method, *, &block)
+  def method_missing(method, *, &)
+    @plugin.send(method, *, &)
   end
 
   def respond_to_missing?(method, include_private=false)
