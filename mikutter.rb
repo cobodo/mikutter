@@ -13,6 +13,8 @@ http://opensource.org/licenses/mit-license.php
 =end
 module Mikutter; end
 
+Regexp.timeout = 1.0
+
 if !ENV.fetch('DISABLE_BUNDLER_SETUP', nil) || ['', '0'].include?(ENV.fetch('DISABLE_BUNDLER_SETUP', nil).to_s)
   begin
     ENV['BUNDLE_GEMFILE'] = File.expand_path(File.join(File.dirname($0), "Gemfile"))
