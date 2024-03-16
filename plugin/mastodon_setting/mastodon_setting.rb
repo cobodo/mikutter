@@ -8,7 +8,7 @@ Plugin.create :mastodon_setting do
     mastodon_show_subparts_visibility: true,
     mastodon_show_subparts_bot: true,
     mastodon_show_subparts_pin: true,
-    mastodon_instances: Hash.new,
+    mastodon_instances: {}
   }
   defaults.each do |key, value|
     UserConfig[key] ||= value
@@ -32,7 +32,7 @@ Plugin.create :mastodon_setting do
           error_msg = _('既に登録済みのドメインです。入力し直してください。')
           next
         end
-        instance = await Plugin::Mastodon::Instance.add(result[:domain]).trap{ nil }
+        instance = await(Plugin::Mastodon::Instance.add(result[:domain]).trap { nil })
         unless instance
           error_msg = _('接続に失敗しました。もう一度確認してください。')
           next
@@ -41,18 +41,16 @@ Plugin.create :mastodon_setting do
         break
       end
       domain = result[:domain]
-      label _('%{domain} サーバーを追加しました') % {domain: domain}
+      label _('%{domain} サーバーを追加しました') % { domain: domain }
       Plugin.call(:mastodon_instance_created, domain)
     end
   end
 
   # 編集
   on_mastodon_instances_open_edit_dialog do |domain|
-    config = UserConfig[:mastodon_instances][domain]
-
-    dialog _('サーバー設定の編集') do
-      label _('サーバーのドメイン： %{domain}') % {domain: domain}
-    end.next do |result|
+    dialog _('サーバー設定の編集') {
+      label _('サーバーのドメイン： %{domain}') % { domain: domain }
+    }.next do |result|
       Plugin.call(:mastodon_update_instance, result.domain)
     end
   end
@@ -60,11 +58,11 @@ Plugin.create :mastodon_setting do
   # 削除
   on_mastodon_instances_delete_with_confirm do |domain|
     next unless UserConfig[:mastodon_instances][domain]
-    dialog _('サーバー設定の削除') do
-      label _('サーバー %{domain} を削除しますか？') % {domain: domain}
-    end.next {
+    dialog _('サーバー設定の削除') {
+      label _('サーバー %{domain} を削除しますか？') % { domain: domain }
+    }.next do
       Plugin.call(:mastodon_delete_instance, domain)
-    }
+    end
   end
 
   # 設定
@@ -77,7 +75,7 @@ Plugin.create :mastodon_setting do
 
     settings _('接続') do
       boolean _('ストリーミング接続する'), :mastodon_enable_streaming
-      adjustment _('接続間隔（分）'), :mastodon_rest_interval, 1, 60*24
+      adjustment _('接続間隔（分）'), :mastodon_rest_interval, 1, 60 * 24
     end
 
     settings _('公開タイムライン') do
@@ -108,7 +106,7 @@ Plugin.create :mastodon_setting do
       box.spacing = 6
       box << btn_add << btn_delete
 
-      grid = ::Gtk::Grid.new
+      grid = Gtk::Grid.new
       grid.column_spacing = 6
       grid << treeview << box
 

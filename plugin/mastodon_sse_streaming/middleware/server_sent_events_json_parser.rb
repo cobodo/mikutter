@@ -43,40 +43,37 @@ SSEのレスポンスを行ごとに分割して列挙されたものを [イベ
     def to_enum
       Enumerator.new do |yielder|
         last_type = nil
-        data_accumlator = nil
+        data_accumlator = []
         event_type = nil
         @stream.to_enum.lazy.map { |l|
-          l.split(':', 2).map { _1.strip.freeze }
+          l.split(':', 2).map(&:strip)
         }.select { |key, _|
           EVENT_TYPE_WHITELIST.include?(key)
         }.each do |type, payload|
           if last_type == 'data' && type != 'data'
-            complete_data = data_accumlator.join("\n").freeze
             parsed =
               begin
-                JSON.parse(complete_data, symbolize_names: true)
+                JSON.parse(data_accumlator.join("\n"), symbolize_names: true)
               rescue StandardError => exception
                 notice exception
                 nil
               end
             yielder << [event_type, parsed] if parsed
-            event_type = data_accumlator = nil
+            event_type = nil
+            data_accumlator = []
           end
 
           case type
           when nil, 'id', 'retry'
             # noop
-            event_type = data_accumlator = nil
+            event_type = nil
+            data_accumlator = []
           when 'event'
             # イベントタイプ指定
             event_type = payload
           when 'data'
             # データ本体
-            if data_accumlator
-              data_accumlator << payload
-            else
-              data_accumlator = [payload]
-            end
+            data_accumlator << payload
           end
           last_type = type
         end

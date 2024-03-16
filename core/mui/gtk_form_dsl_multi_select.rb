@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+
 require 'mui/gtk_form_dsl_select'
 
 class Gtk::FormDSL::MultiSelectBuilder < Gtk::FormDSL::SelectBuilder
@@ -6,18 +7,18 @@ class Gtk::FormDSL::MultiSelectBuilder < Gtk::FormDSL::SelectBuilder
     build_list
   end
 
-private
+  private
 
   def build_check(value, text)
     check = Gtk::CheckButton.new text
     @formdsl[@config_key]&.include? value and check.active = true
 
     check.ssc :toggled do
-      if check.active?
-        @formdsl[@config_key] = (@formdsl[@config_key] || []) + [value]
+      @formdsl[@config_key] = if check.active?
+                                (@formdsl[@config_key] || []) + [value]
       else
-        @formdsl[@config_key] = @formdsl[@config_key] - [value]
-      end
+        @formdsl[@config_key] - [value]
+                              end
     end
     check
   end

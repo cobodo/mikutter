@@ -5,7 +5,8 @@ module Plugin::Gtk3
     class << self
       # 名前に対するGtkクラスのハッシュを返す
       def nameklass
-        @nameklass ||= {} end
+        @nameklass ||= {}
+      end
 
       # 新しいウィジェットタイプ _name_ を登録する。
       # ==== Args
@@ -28,11 +29,13 @@ module Plugin::Gtk3
     register_widget Plugin::GUI::Postbox,        ::Gtk::PostBox
 
     def initialize
-      @widget_of_gtk = Hash.new{|h, k|
+      @widget_of_gtk = Hash.new do |h, k|
         if self.class.nameklass.has_key?(k)
           h[k] = {}
         else
-          raise UndefinedWidgetError, "widget type `#{k}' does not exists" end } end
+          raise UndefinedWidgetError, "widget type `#{k}' does not exists" end
+      end
+    end
 
     # _i_widget_ に対応するGtkウィジェットが _gtk_widget_ であることを登録する
     # ==== Args
@@ -41,7 +44,8 @@ module Plugin::Gtk3
     # ==== Return
     # self
     def add(i_widget, gtk_widget)
-      @widget_of_gtk[i_widget.class][i_widget.slug] = gtk_widget end
+      @widget_of_gtk[i_widget.class][i_widget.slug] = gtk_widget
+    end
 
     # _i_widget_ の登録を解除する
     # ==== Args
@@ -49,7 +53,7 @@ module Plugin::Gtk3
     # ==== Return
     # self
     def remove(i_widget)
-     @widget_of_gtk[i_widget.class].remove(i_widget.slug)
+      @widget_of_gtk[i_widget.class].remove(i_widget.slug)
     end
 
     # ウィジェットに対するGtkウィジェットを返す
@@ -62,7 +66,8 @@ module Plugin::Gtk3
       if klass_or_i_widget.is_a? Plugin::GUI::Widget
         @widget_of_gtk[klass_or_i_widget.class][klass_or_i_widget.slug]
       else
-        @widget_of_gtk[klass_or_i_widget][slug] end end
+        @widget_of_gtk[klass_or_i_widget][slug] end
+    end
 
     # _klass_ クラスのウィジェットを列挙する
     # ==== Args
@@ -80,21 +85,19 @@ module Plugin::Gtk3
     # 対応するウィジェット、または存在しない場合はnil
     def imaginally_by_gtk(gtk_widget)
       type_strict gtk_widget => ::Gtk::Widget
-      self.class.nameklass.each{ |i_widget_klass, gtk_widget_klass|
+      self.class.nameklass.each do |i_widget_klass, gtk_widget_klass|
         if gtk_widget.is_a? gtk_widget_klass
-          next if not i_widget_klass
+          next unless i_widget_klass
           slug = @widget_of_gtk[i_widget_klass].key(gtk_widget)
-          next if not slug
+          next unless slug
           if i_widget_klass.exist?(slug)
-            return i_widget_klass.instance(slug) end end }
+            return i_widget_klass.instance(slug) end end
+      end
       error "not found (#{gtk_widget.inspect})"
-      nil end
+      nil
+    end
 
     class UndefinedWidgetError < ArgumentError
     end
-
   end
 end
-
-
-

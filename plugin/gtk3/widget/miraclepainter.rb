@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+
 require 'mui/cairo_icon_over_button'
 require 'mui/cairo_textselector'
 require 'mui/cairo_sub_parts_helper'
@@ -31,10 +32,12 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
     end
 
     def bottom
-      y + height end
+      y + height
+    end
 
     def right
-      x + width end
+      x + width
+    end
 
     alias :left :x
     alias :top :y
@@ -51,7 +54,7 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
   type_register
 
   signal_new :clicked, GLib::Signal::RUN_FIRST | GLib::Signal::ACTION, nil, nil, Gdk::EventButton
-  
+
   signal_new :click, GLib::Signal::RUN_FIRST | GLib::Signal::ACTION, nil, nil, Gdk::EventButton, Integer, Integer # 互換性
   signal_new :expose_event, GLib::Signal::RUN_FIRST, nil, nil # 互換性
 
@@ -63,7 +66,7 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
   WHITE = [1.0, 1.0, 1.0].freeze
   BLACK = [0.0, 0.0, 0.0].freeze
   NUMERONYM_MATCHER = /[a-zA-Z]{4,}/.freeze
-  NUMERONYM_CONVERTER = ->(r) { "#{r[0]}#{r.size-2}#{r[-1]}" }
+  NUMERONYM_CONVERTER = ->(r) { "#{r[0]}#{r.size - 2}#{r[-1]}" }
 
   attr_reader :model
   alias message model
@@ -100,7 +103,6 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
     end
     @model = newer
     queue_draw
-    @model
   end
 
   # override virtual function Gtk::Widget.get_request_mode
@@ -124,15 +126,17 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
     @width = width
     height = forecast_height
     [height, height] # minimum, natural
-  rescue Exception => exc
-    Gtk.exception = exc
+  rescue Exception => exception # rubocop:disable Lint/RescueException
+    Gtk.exception = exception
     [0, 0]
   end
 
   # connect signal Gtk::Widget*parent_set
   def signal_do_parent_set(prev_parent)
-    notice "#{self}*parent_set(prev_parent=#{prev_parent.inspect}) " \
-      "parent=#{parent.inspect}" if VERBOSE
+    if VERBOSE
+      notice "#{self}*parent_set(prev_parent=#{prev_parent.inspect}) " \
+             "parent=#{parent.inspect}"
+    end
 
     @width = allocated_width
   end
@@ -155,25 +159,28 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
   def signal_do_realize
     notice "#{self}*realize" if VERBOSE
 
-    x, y, w, h = allocation.x, allocation.y, allocation.width, allocation.height
-    attr = (Gdk::WindowAttr.new w, h, :input_output, :child).tap do |attr|
-      attr.x = x
-      attr.y = y
-      attr.visual = visual
-      em = Gdk::EventMask
-      attr.event_mask = em::BUTTON_PRESS_MASK |
-        em::BUTTON_RELEASE_MASK |
-        em::POINTER_MOTION_MASK |
-        em::ENTER_NOTIFY_MASK |
-        em::LEAVE_NOTIFY_MASK |
-        em::TOUCH_MASK
-    end
+    attr = Gdk::WindowAttr.new(
+      allocation.width,
+      allocation.height,
+      :input_output,
+      :child
+    )
+    attr.x = allocation.x
+    attr.y = allocation.y
+    attr.visual = visual
+    attr.event_mask = Gdk::EventMask::BUTTON_PRESS_MASK |
+                      Gdk::EventMask::BUTTON_RELEASE_MASK |
+                      Gdk::EventMask::POINTER_MOTION_MASK |
+                      Gdk::EventMask::ENTER_NOTIFY_MASK |
+                      Gdk::EventMask::LEAVE_NOTIFY_MASK |
+                      Gdk::EventMask::TOUCH_MASK
 
-    wat = Gdk::WindowAttributesType
-    mask = wat::X | wat::Y | wat::VISUAL
-
-    self.window = Gdk::Window.new parent_window, attr, mask
-    register_window window
+    self.window = Gdk::Window.new(
+      parent_window,
+      attr,
+      Gdk::WindowAttributesType::X | Gdk::WindowAttributesType::Y | Gdk::WindowAttributesType::VISUAL
+    )
+    register_window(window)
 
     self.realized = true
   end
@@ -216,31 +223,28 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
       queue_resize
     end
     true # stop propagation
-  rescue Exception => err
-    Gtk.exception = err
+  rescue Exception => exception # rubocop:disable Lint/RescueException
+    Gtk.exception = exception
     true # stop propagation
   end
 
   # connect signal Gtk::Widget*clicked
-  def signal_do_clicked(ev)
-    notice "#{self}*clicked(ev=#{ev.inspect})" if VERBOSE
-
-    x, y = ev.x, ev.y
-    case ev.button
+  def signal_do_clicked(event)
+    case event.button
     when 1
-      iob_clicked(x, y)
-      if not textselector_range
-        index = main_pos_to_index(x, y)
+      iob_clicked(event.x, event.y)
+      unless textselector_range
+        index = main_pos_to_index(event.x, event.y)
         if index
-          clicked_note = score.find{|note|
-            if UserConfig[:miraclepainter_expand_custom_emoji] && note.respond_to?(:inline_photo)
-              # 1 -> 置換された絵文字の文字長
-              index -= 1
-            else
-              index -= note.description.size
-            end
+          clicked_note = score.find do |note|
+            index -= if UserConfig[:miraclepainter_expand_custom_emoji] && note.respond_to?(:inline_photo)
+                       # 1 -> 置換された絵文字の文字長
+                       1
+                     else
+                       note.description.size
+                     end
             index < 0
-          }
+          end
           Plugin.call(:open, clicked_note) if clickable?(clicked_note)
         end
       end
@@ -248,47 +252,44 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
   end
 
   # 互換性
-  def signal_do_click(ev, cell_x, cell_y); end
+  def signal_do_click(_, _, _); end
 
-  def signal_do_button_press_event(ev)
-    notice "#{self}*button_press_event(ev=#{ev.inspect})" if VERBOSE
-
-    if ev.triggers_context_menu
+  def signal_do_button_press_event(event)
+    if event.triggers_context_menu
       timeline = get_ancestor(Plugin::Gtk3::Timeline)
       unless timeline.selected_rows.include?(self)
         timeline.unselect_all
         timeline.select_row(self)
       end
-      popup_menu ev
+      popup_menu(event)
       return true
     end
 
-    if ev.button == 1
-      textselector_press(*main_pos_to_index_forclick(ev.x, ev.y)[1..2])
+    if event.button == 1
+      textselector_press(*main_pos_to_index_forclick(event.x, event.y)[1..2])
     end
     false # propagate event
   end
 
-  def signal_do_button_release_event(ev)
-    notice "#{self}*button_release_event(ev=#{ev.inspect})" if VERBOSE
-
-    x, y = ev.x, ev.y
-    ev.button == 1 \
-      and textselector_release(*main_pos_to_index_forclick(x, y)[1..2])
-    if @mouse_in_row || ev.event_type == Gdk::EventType::TOUCH_END
-      signal_emit :clicked, ev
-      signal_emit :click, ev, x, y # 互換性
+  def signal_do_button_release_event(event)
+    if event.button == 1
+      textselector_release(
+        *main_pos_to_index_forclick(event.x, event.y)[1..2]
+      )
+    end
+    if @mouse_in_row || event.event_type == Gdk::EventType::TOUCH_END
+      signal_emit(:clicked, event)
+      signal_emit(:click, event, event.x, event.y) # 互換性
     end
     false # propagate event
   end
 
-  def signal_do_motion_notify_event(ev)
-    x, y = ev.x, ev.y
-    point_moved_main_icon(x, y)
-    textselector_select(*main_pos_to_index_forclick(x, y)[1..2])
+  def signal_do_motion_notify_event(event)
+    point_moved_main_icon(event.x, event.y)
+    textselector_select(*main_pos_to_index_forclick(event.x, event.y)[1..2])
 
     # change cursor shape
-    window.cursor = Gdk::Cursor.new(cursor_name_of(x, y))
+    window.cursor = Gdk::Cursor.new(cursor_name_of(event.x, event.y))
     false # propagate event
   end
 
@@ -312,7 +313,7 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
 
   def signal_do_key_press_event(event)
     timeline = get_ancestor(Plugin::Gtk3::Timeline)
-    timeline.keypress(Gtk.keyname [event.keyval, event.state])
+    timeline.keypress(Gtk.keyname([event.keyval, event.state]))
   end
 
   # for keybindings (Shift-F10 or Menu)
@@ -323,20 +324,20 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
   end
 
   def iob_icon_pixbuf
-    [ ["reply.png".freeze, message.user.verified? ? "verified.png" : "etc.png"],
-      [if message.user.protected? then "protected.png".freeze else "retweet.png".freeze end,
-       message.favorite? ? "unfav.png".freeze : "fav.png".freeze] ] end
+    [['reply.png'.freeze, message.user.verified? ? 'verified.png' : 'etc.png'],
+     [if message.user.protected? then 'protected.png'.freeze else 'retweet.png'.freeze end,
+      message.favorite? ? 'unfav.png'.freeze : 'fav.png'.freeze]]
+  end
 
   def iob_icon_pixbuf_off
     world, = Plugin.filtering(:world_current, nil)
-    [ [(UserConfig[:show_replied_icon] and message.mentioned_by_me? and "reply.png".freeze),
-       UserConfig[:show_verified_icon] && message.user.verified? && "verified.png"],
-      [ if UserConfig[:show_protected_icon] and message.user.protected?
-          "protected.png".freeze
-        elsif Plugin[:miracle_painter].shared?(message, world)
-          "retweet.png".freeze end,
-       message.favorite? ? "unfav.png".freeze : nil]
-    ]
+    [[(UserConfig[:show_replied_icon] and message.mentioned_by_me? and 'reply.png'.freeze),
+      UserConfig[:show_verified_icon] && message.user.verified? && 'verified.png'],
+     [if UserConfig[:show_protected_icon] && message.user.protected?
+        'protected.png'.freeze
+      elsif Plugin[:miracle_painter].shared?(message, world)
+        'retweet.png'.freeze end,
+      message.favorite? ? 'unfav.png'.freeze : nil]]
   end
 
   def iob_reply_clicked
@@ -347,7 +348,7 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
     world, = Plugin.filtering(:world_current, nil)
     if Plugin[:miracle_painter].shared?(message, world)
       retweet = message.retweeted_statuses.find(&:from_me?)
-      retweet.destroy if retweet
+      retweet&.destroy
     else
       Plugin[:miracle_painter].share(message, world)
     end
@@ -357,27 +358,28 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
     message.favorite(!message.favorite?)
   end
 
-  def iob_etc_clicked
-  end
+  def iob_etc_clicked; end
 
   # つぶやきの左上座標から、クリックされた文字のインデックスを返す
   def main_pos_to_index(x, y)
     x -= main_text_rect.x
     y -= main_text_rect.y
-    inside, byte, trailing = *main_message.xy_to_index(x * Pango::SCALE, y * Pango::SCALE)
-    main_message.text.get_index_from_byte(byte) if inside end
+    inside, byte, = *main_message.xy_to_index(x * Pango::SCALE, y * Pango::SCALE)
+    main_message.text.get_index_from_byte(byte) if inside
+  end
 
   def main_pos_to_index_forclick(x, y)
     x -= main_text_rect.x
     y -= main_text_rect.y
     result = main_message.xy_to_index(x * Pango::SCALE, y * Pango::SCALE)
     result[1] = main_message.text.get_index_from_byte(result[1])
-    return *result end
+    result
+  end
 
-  @@font_description = Hash.new{|h,k| h[k] = {} } # {scale => {font => FontDescription}}
+  @@font_description = Hash.new { |h, k| h[k] = {} } # {scale => {font => FontDescription}}
   def font_description(font)
     @@font_description[Gdk.scale(0xffff)][font] ||=
-      Pango::FontDescription.new(font).tap{|fd| fd.size = Gdk.scale(fd.size) }
+      Pango::FontDescription.new(font).tap { |fd| fd.size = Gdk.scale(fd.size) }
   end
 
   def forecast_height
@@ -387,7 +389,7 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
   def mainpart_height
     [
       forecast_main_message_height + forecast_header_left_height,
-      Gdk.scale(ICON_SIZE[1]),
+      Gdk.scale(ICON_SIZE[1])
     ].max + MARGIN
   end
 
@@ -416,7 +418,7 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
   end
   alias to_s inspect
 
-private
+  private
 
   def popup_menu(event)
     get_ancestor(Plugin::Gtk3::Timeline).popup_menu(event)
@@ -460,7 +462,7 @@ private
   end
 
   # 本文のための Pango::Layout のインスタンスを返す
-  def main_message(context = nil)
+  def main_message(context=nil)
     layout = Pango::Layout.new(main_message_context)
     layout.text = plain_description
     layout.width = main_text_rect.width * Pango::SCALE
@@ -472,7 +474,8 @@ private
       context.set_source_rgb(*htmlcolor2gdk(Plugin.filtering(:message_font_color, message, nil).last || BLACK))
 
       layout.context&.set_shape_renderer do |c, shape, _|
-        next layout unless photo = shape.data
+        photo = shape.data
+        next layout unless photo
         draw_area = layout.index_to_pos(shape.start_index)
         width = draw_area.width / Pango::SCALE
         height = draw_area.height / Pango::SCALE
@@ -502,7 +505,7 @@ private
   end
 
   # ヘッダ（左）のための Pango::Layout のインスタンスを返す
-  def header_left(context = nil)
+  def header_left(context=nil)
     attr_list, text = header_left_markup
     context&.set_source_rgb(*htmlcolor2gdk(Plugin.filtering(:message_header_left_font_color, message, nil).last || BLACK))
     Pango::Layout.new(header_left_context).tap do |layout|
@@ -543,7 +546,8 @@ private
     layout.font_description = font_description(font) if font
     layout.text = text
     layout.alignment = Pango::Alignment::RIGHT
-    layout end
+    layout
+  end
 
   def timestamp_label
     now = Time.now
@@ -595,7 +599,11 @@ private
         context.save do
           context.translate(width - 48, height - 54)
           context.set_source_pixbuf(Gtk.konami_image)
-          context.paint end end end end
+          context.paint
+        end
+      end
+    end
+  end
 
   def render_main_icon(context)
     case Plugin.filtering(:main_icon_form, :square)[0]
@@ -607,19 +615,19 @@ private
   end
 
   def render_main_icon_square(context)
-    context.save{
+    context.save do
       context.translate(main_icon_rect.x, main_icon_rect.y)
       context.set_source_pixbuf(main_icon)
       context.paint
-    }
-    if not (message.system?)
+    end
+    unless message.system?
       render_icon_over_button(context) end
   end
 
   def render_main_icon_aspectframe(context)
     context.save do
       context.save do
-        context.translate(main_icon_rect.x, main_icon_rect.y + Gdk.scale(ICON_SIZE[1])*13/14)
+        context.translate(main_icon_rect.x, main_icon_rect.y + Gdk.scale(ICON_SIZE[1]) * 13 / 14)
         w = Gdk.scale(ICON_SIZE[0])
         context.set_source_pixbuf(
           gb_foot.load_pixbuf(width: w, height: 9 * w / 20) { queue_draw }
@@ -628,20 +636,20 @@ private
       end
       context.translate(main_icon_rect.x, main_icon_rect.y)
       context.append_path(Cairo::SpecialEdge.path(*ICON_SIZE.map(&Gdk.method(:scale))))
-      context.set_source_rgb(0,0,0)
+      context.set_source_rgb(0, 0, 0)
       context.stroke
       context.append_path(Cairo::SpecialEdge.path(*ICON_SIZE.map(&Gdk.method(:scale))))
       context.set_source_pixbuf(main_icon)
       context.fill
     end
-    if not (message.system?)
+    unless message.system?
       render_icon_over_button(context) end
   end
 
   def render_main_text(context)
-    context.save do    # ヘッダ
+    context.save do # ヘッダ
       context.translate(header_text_rect.x, header_text_rect.y)
-      context.set_source_rgb(0,0,0)
+      context.set_source_rgb(0, 0, 0)
       hl_layout = header_left(context)
       context.show_pango_layout(hl_layout)
       hr_layout = header_right(context)
@@ -657,7 +665,7 @@ private
           grad.add_color_stop_rgba(1.0, r, g, b, 1.0)
           context.rectangle(-20, 0, hr_layout.size[0] / Pango::SCALE + 20, hr_layout.size[1] / Pango::SCALE)
           context.set_source(grad)
-          context.fill()
+          context.fill
         end
         context.set_source_rgb(*hr_color)
         context.show_pango_layout(hr_layout)
@@ -678,15 +686,15 @@ private
   def cursor_name_of(x, y)
     index = main_pos_to_index(x, y)
     if index # the cursor is placed on text
-      pointed_note = score.find{|note|
-        if UserConfig[:miraclepainter_expand_custom_emoji] && note.respond_to?(:inline_photo)
-          # 1 -> 置換された絵文字の文字長
-          index -= 1
-        else
-          index -= note.description.size
-        end
+      pointed_note = score.find do |note|
+        index -= if UserConfig[:miraclepainter_expand_custom_emoji] && note.respond_to?(:inline_photo)
+                   # 1 -> 置換された絵文字の文字長
+                   1
+                 else
+                   note.description.size
+                 end
         index < 0
-      }
+      end
       if clickable?(pointed_note)
         # the cursor is placed on link
         'hand2'

@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 
 module Mainloop
-
   TICK_MAX = 20
   TICK_MIN = 2
 
@@ -26,16 +25,16 @@ module Mainloop
         sleep(1.0 / tick) if tick <= TICK_MAX
       end
     end
-  rescue Interrupt,SystemExit,SignalException => exception
+  rescue Interrupt, SystemExit => exception
     raise exception
-  rescue Exception => exception
+  rescue Exception => exception # rubocop:disable Lint/RescueException
     Gtk.exception = exception
   ensure
     SerialThreadGroup.force_exit!
   end
 
-  def exception_filter(e)
-    Gtk.exception ? Gtk.exception : e
+  def exception_filter(exc)
+    Gtk.exception || exc
   end
 
   def reserve_exit

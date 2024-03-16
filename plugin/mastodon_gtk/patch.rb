@@ -4,4 +4,3 @@ class Gtk::PostBox
     @to&.first
   end
 end
-

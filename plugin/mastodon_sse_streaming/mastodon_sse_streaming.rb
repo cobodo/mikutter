@@ -97,7 +97,7 @@ Plugin.create(:mastodon_sse_streaming) do
     )
   end
 
-  @tags = {}                    # world_hash => handler_tag
+  @tags = {} # world_hash => handler_tag
   def tag_of(world_or_server)
     @tags[world_or_server.hash] ||= handler_tag
   end

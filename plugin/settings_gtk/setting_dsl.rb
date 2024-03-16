@@ -64,20 +64,22 @@ class Plugin::SettingsGtk::SettingDSL < Gtk::Grid
   # filter_?name :: add_event_filter(name)
   def method_missing(method, *args, **kwrest, &proc)
     method_name = method.to_s
-    case
-    when method_name.start_with?('on')
-      event_name = method_name[(method_name[2] == '_' ? 3 : 2)..method_name.size]
+    if method_name.start_with?('on')
+      event_name = method_name[(method_name[2] == '_' ? 3 : 2)..(method_name.size)]
       add_event(event_name.to_sym, *args, **kwrest, &proc)
-    when method_name.start_with?('filter')
-      event_name = method_name[(method_name[6] == '_' ? 7 : 6)..method_name.size]
+    elsif method_name.start_with?('filter')
+      event_name = method_name[(method_name[6] == '_' ? 7 : 6)..(method_name.size)]
       add_event_filter(event_name.to_sym, **kwrest, &proc)
-    else
-      if kwrest.empty?
-        super(method, *args, &proc)
+    elsif kwrest.empty?
+      super(method, *args, &proc)
       else
         super(method, *args, **kwrest, &proc)
-      end
     end
+  end
+
+  def respond_to_missing?(method, include_private)
+    method_name = method.to_s
+    method_name.start_with?('on') || method_name.start_with?('filter') || super
   end
 
   private

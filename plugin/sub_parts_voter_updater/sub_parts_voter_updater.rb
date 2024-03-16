@@ -3,32 +3,32 @@
 Plugin.create(:sub_parts_voter_updater) do
   on_favorite do |_world, user, message|
     Plugin::Gtk3::Timeline.miracle_painters_of(message).each do |mp|
-      if !mp.destroyed?
-        mp.subparts.find{ |sp| sp.class == Gdk::SubPartsFavorite }.add(user)
+      unless mp.destroyed?
+        mp.subparts.find { |sp| sp.instance_of?(Gdk::SubPartsFavorite) }.add(user)
       end
     end
   end
 
   on_before_favorite do |_world, user, message|
     Plugin::Gtk3::Timeline.miracle_painters_of(message).each do |mp|
-      if !mp.destroyed?
-        mp.subparts.find{ |sp| sp.class == Gdk::SubPartsFavorite }.add(user)
+      unless mp.destroyed?
+        mp.subparts.find { |sp| sp.instance_of?(Gdk::SubPartsFavorite) }.add(user)
       end
     end
   end
 
   on_fail_favorite do |_world, user, message|
     Plugin::Gtk3::Timeline.miracle_painters_of(message).each do |mp|
-      if !mp.destroyed?
-        mp.subparts.find{ |sp| sp.class == Gdk::SubPartsFavorite }.delete(user)
+      unless mp.destroyed?
+        mp.subparts.find { |sp| sp.instance_of?(Gdk::SubPartsFavorite) }.delete(user)
       end
     end
   end
 
   share = ->(user, message) {
     Plugin::Gtk3::Timeline.miracle_painters_of(message).each do |mp|
-      if !mp.destroyed?
-        mp.subparts.find { |sp| sp.class == Gdk::SubPartsShare }.add(user)
+      unless mp.destroyed?
+        mp.subparts.find { |sp| sp.instance_of?(Gdk::SubPartsShare) }.add(user)
       end
     end
   }
@@ -38,8 +38,8 @@ Plugin.create(:sub_parts_voter_updater) do
 
   destroy_share = ->(user, message) do
     Plugin::Gtk3::Timeline.miracle_painters_of(message).each do |mp|
-      if !mp.destroyed?
-        mp.subparts.find { |sp| sp.class == Gdk::SubPartsShare }.delete(user)
+      unless mp.destroyed?
+        mp.subparts.find { |sp| sp.instance_of?(Gdk::SubPartsShare) }.delete(user)
       end
     end
   end

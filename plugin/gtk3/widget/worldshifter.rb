@@ -5,8 +5,8 @@ class Plugin::Gtk3::WorldShifter < Gtk::EventBox
 
   def initialize
     super
-    ssc(:button_press_event) do |this,event|
-      open_menu event if 3 >= event.button
+    ssc(:button_press_event) do |_this, event|
+      open_menu event if event.button <= 3
       false
     end
     ssc_atonce(:realize) do
@@ -27,21 +27,22 @@ class Plugin::Gtk3::WorldShifter < Gtk::EventBox
         item = Gtk::ImageMenuItem.new(label: world.title, use_underline: false)
         item.set_image Gtk::WebIcon.new(world.icon, UserConfig[:gtk_accountbox_geometry], UserConfig[:gtk_accountbox_geometry])
         item.always_show_image = true
-        item.ssc(:activate) { |w|
+        item.ssc(:activate) do |_w|
           Plugin.call(:world_change_current, world)
           @face.tooltip_text = world.title
-          false }
+          false
+        end
         menu.append item
       end
       menu.append Gtk::SeparatorMenuItem.new
       item = Gtk::ImageMenuItem.new(label: Plugin[:gtk3]._('Worldを追加'), use_underline: false)
       item.set_image Gtk::WebIcon.new(Skin[:add], UserConfig[:gtk_accountbox_geometry], UserConfig[:gtk_accountbox_geometry])
       item.always_show_image = true
-      item.ssc(:activate) { |w|
+      item.ssc(:activate) do |_w|
         Plugin.call(:request_world_add)
-        false }
+        false
+      end
       menu.append item
-      menu
     end
     @menu.show_all.popup(nil, nil, event.button, event.time)
   end
@@ -53,17 +54,17 @@ class Plugin::Gtk3::WorldShifter < Gtk::EventBox
 
   def pluggaloid_event_listener
     tag = Plugin[:gtk3].handler_tag(:world_shifter) do
-      Plugin[:gtk3].on_world_change_current{ refresh }
-      Plugin[:gtk3].on_userconfig_modify do |key, newval|
+      Plugin[:gtk3].on_world_change_current { refresh }
+      Plugin[:gtk3].on_userconfig_modify do |key, _newval|
         refresh if key == :world_shifter_visibility
       end
       Plugin[:gtk3].on_world_reordered do |_worlds|
         refresh
       end
-      Plugin[:gtk3].on_world_after_created do |world|
+      Plugin[:gtk3].on_world_after_created do |_world|
         refresh
       end
-      Plugin[:gtk3].on_world_destroy do |world|
+      Plugin[:gtk3].on_world_destroy do |_world|
         refresh
       end
     end
@@ -85,7 +86,7 @@ class Plugin::Gtk3::WorldShifter < Gtk::EventBox
     when :always
       true
     when :auto
-      1 < Plugin.collect(:worlds).take(2).size
+      Plugin.collect(:worlds).take(2).size > 1
     else
       false
     end
@@ -96,7 +97,7 @@ class Plugin::Gtk3::WorldShifter < Gtk::EventBox
       world, = Plugin.filtering(:world_current, nil)
       transaction = @world_transaction = SecureRandom.uuid
       rect = {
-        width:  Gdk.scale(UserConfig[:gtk_accountbox_geometry]),
+        width: Gdk.scale(UserConfig[:gtk_accountbox_geometry]),
         height: Gdk.scale(UserConfig[:gtk_accountbox_geometry])
       }
       @face.pixbuf = world&.icon&.load_pixbuf(**rect) do |pixbuf|
@@ -108,11 +109,11 @@ class Plugin::Gtk3::WorldShifter < Gtk::EventBox
   end
 
   def add_face_widget_ifn
-    if not @face
+    unless @face
       size = Gdk.scale UserConfig[:gtk_accountbox_geometry]
       pb = Skin[:loading].pixbuf width: size, height: size
       @face = Gtk::Image.new pixbuf: pb
-      self.add(@face).show_all
+      add(@face).show_all
     end
     world, = Plugin.filtering(:world_current, nil)
     if world
@@ -122,7 +123,7 @@ class Plugin::Gtk3::WorldShifter < Gtk::EventBox
 
   def remove_face_widget_ifn
     if @face
-      self.remove(@face)
+      remove(@face)
       @face.destroy
       @face = nil
     end

@@ -1,5 +1,12 @@
 module Plugin::Mastodon
   class Util
+    VISIBILITY2SELECT = {
+      'public' => :'1public',
+      'unlisted' => :'2unlisted',
+      'private' => :'3private',
+      'direct' => :'4direct'
+    }.freeze
+    SELECT2VISIBILITY = VISIBILITY2SELECT.to_h { |k, v| [v, k] }
     class << self
       def deep_dup(obj)
         Marshal.load(Marshal.dump(obj))
@@ -10,34 +17,12 @@ module Plugin::Mastodon
         $stdout.flush
       end
 
-      def visibility2select(s)
-        case s
-        when "public"
-            :"1public"
-        when "unlisted"
-            :"2unlisted"
-        when "private"
-            :"3private"
-        when "direct"
-            :"4direct"
-        else
-          nil
-        end
+      def visibility2select(visibility)
+        VISIBILITY2SELECT[visibility]
       end
 
-      def select2visibility(s)
-        case s
-        when :"1public"
-          "public"
-        when :"2unlisted"
-          "unlisted"
-        when :"3private"
-          "private"
-        when :"4direct"
-          "direct"
-        else
-          nil
-        end
+      def select2visibility(select)
+        SELECT2VISIBILITY[select]
       end
     end
   end

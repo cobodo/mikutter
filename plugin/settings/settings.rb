@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-#
+
 require 'pathname'
 
 require_relative 'phantom'
@@ -14,7 +14,7 @@ Plugin.create(:settings) do
           condition: :itself.to_proc,
           visible: true,
           icon: Skin[:settings],
-          role: :window) do |opt|
+          role: :window) do |_opt|
     Plugin.call(:open_setting)
   end
 
