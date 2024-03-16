@@ -7,8 +7,6 @@ require 'mui/gtk_tree_view_pretty_scroll'
 require_relative 'model_selector'
 require_relative 'activity_view'
 
-require 'set'
-
 # アクティビティタブに保持する通知の数
 UserConfig[:activity_max] ||= 1000
 

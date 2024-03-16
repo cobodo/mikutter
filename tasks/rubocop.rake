@@ -1,4 +1,3 @@
-require 'set'
 require 'yaml'
 
 require 'rubocop/rake_task'

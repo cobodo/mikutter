@@ -529,7 +529,7 @@ module Blowfish::ECB
         0x90d4f869, 0xa65cdea0, 0x3f09252d,
         0xc208e69f,
         0xb74e6132, 0xce77e25b, 0x578fdfe3,
-        0x3ac372e6,
+        0x3ac372e6
       ]
 
       d_base = key.bytes.slice(0, (16 + 2) * 4)
@@ -556,14 +556,14 @@ module Blowfish::ECB
 
       l, r = [0, 0]
       0.step(16 + 2 - 1, 2) do |i|
-        l, r = Common::encrypt(l, r, self)
+        l, r = Common.encrypt(l, r, self)
         @p[i] = l
-        @p[i+1] = r
+        @p[i + 1] = r
       end
       0.step(4 * 256 - 1, 2) do |i|
-        l, r = Common::encrypt(l, r, self)
+        l, r = Common.encrypt(l, r, self)
         @s[i] = l
-        @s[i+1] = r
+        @s[i + 1] = r
       end
       @p.freeze
       @s.freeze

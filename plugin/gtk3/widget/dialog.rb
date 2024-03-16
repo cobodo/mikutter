@@ -23,7 +23,7 @@ module Plugin::Gtk3
     end
 
     def initialize(title:, parent:, promise:, plugin:, default:, &proc)
-      super(title: title, parent: parent)
+      super(title:, parent:)
       @plugin = plugin
       @promise = promise
       @container = Container.new(plugin, default.to_h.dup, &proc)

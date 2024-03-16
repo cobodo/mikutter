@@ -72,7 +72,7 @@ Plugin.create(:activity_setting) do
 
     activity_kind_order.each do |kind|
       name = activity_kind[kind.to_sym]
-      ml_param = { name: name }
+      ml_param = { name: }
       settings name do
         boolean(_('%{name}を表示する') % ml_param, gen_listener_for_invisible_check(:activity_mute_kind, kind)).tooltip(_('%{name}を、アクティビティタイムラインに表示します。チェックを外すと、%{name}の他の設定は無効になります。') % ml_param)
         boolean(_('自分に関係ない%{name}も表示する') % ml_param, gen_listener_for_invisible_check(:activity_mute_kind_related, kind)).tooltip(_('自分に関係ない%{name}もアクティビティタイムラインに表示されるようになります。チェックを外すと、自分に関係ない%{name}は表示されません。') % ml_param)

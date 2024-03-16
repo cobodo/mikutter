@@ -128,9 +128,9 @@ module MIKU
       def ife(cond_expr, then_expr, *else_progn_expr, else_result_expr, quoted: false, use_result: true)
         pattern = [
           to_ruby(cond_expr, use_result: true),
-          to_ruby(then_expr, use_result: use_result),
+          to_ruby(then_expr, use_result:),
           *else_progn_expr.map { to_ruby(_1, use_result: false) },
-          to_ruby(else_result_expr, use_result: use_result)
+          to_ruby(else_result_expr, use_result:)
         ]
         case pattern
         in [code, {pure: true, type: TRUE_TYPE}, {pure: true, type: FALSY_TYPE}]
@@ -176,10 +176,10 @@ module MIKU
         in [:quote, expr]
           to_ruby(expr, quoted: true, use_result: true)
         in [(:eq | :eql | :equal | :and | :or | :==), expr]
-          to_ruby(expr, use_result: use_result)
+          to_ruby(expr, use_result:)
         in [:eq => operator, left, right]
-          receiver = to_ruby(left, use_result: use_result)
-          arg      = to_ruby(right, use_result: use_result)
+          receiver = to_ruby(left, use_result:)
+          arg      = to_ruby(right, use_result:)
           CompiledCode.new(
             "#{receiver}.equal?(#{arg})",
             taint: receiver.taint? || arg.taint?,
@@ -219,7 +219,7 @@ module MIKU
             priority: [*codes.map(&:priority), operator.priority].max
           )
         in [:not, expr]
-          code = to_ruby(expanded[1], use_result: use_result)
+          code = to_ruby(expanded[1], use_result:)
           priority_breaking = code.priority > OPERATOR_NOT.priority
           CompiledCode.new(
             priority_breaking ? "!(#{code})" : "!#{code}",
@@ -229,7 +229,7 @@ module MIKU
             priority: priority_breaking ? -1 : 2
           )
         in [:progn, *exprs]
-          code = progn(exprs, use_result: use_result)
+          code = progn(exprs, use_result:)
           CompiledCode.new(
             "begin\n#{code.indent}\nend",
             taint: code.taint?,
@@ -237,9 +237,9 @@ module MIKU
             type: code.type
           )
         in [:if, cond, then_expr]
-          ife(cond, then_expr, false, use_result: use_result)
+          ife(cond, then_expr, false, use_result:)
         in [:if, cond, then_expr, *else_progn, else_result]
-          ife(cond, then_expr, *else_progn, else_result, use_result: use_result)
+          ife(cond, then_expr, *else_progn, else_result, use_result:)
         in [:lambda, [*argsym], body]
           return_code = to_ruby(body, use_result: :to_return)
           CompiledCode.new(

@@ -17,7 +17,7 @@ module Plugin::MastodonSseStreaming
 
     def headers
       if token
-        { 'Authorization' => 'Bearer %{token}' % { token: token } }
+        { 'Authorization' => 'Bearer %{token}' % { token: } }
       else
         {}
       end
@@ -36,7 +36,7 @@ module Plugin::MastodonSseStreaming
             raise ResponseError.new(
               response.reason,
               code: response.status_code,
-              response: response
+              response:
             )
           end
         end

@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require 'set'
-
 module MIKU::ToRuby
   class Type
     attr_reader :types

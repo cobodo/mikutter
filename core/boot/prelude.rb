@@ -24,7 +24,7 @@ module Prelude
       if @commands_dict[name]
         warn "already defined command `#{[full_name, name].compact.join(':')}`"
       end
-      @commands_dict[name] = Command.new(self, name, action: block, description: description)
+      @commands_dict[name] = Command.new(self, name, action: block, description:)
     end
 
     def commands

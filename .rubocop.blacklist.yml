@@ -8,7 +8,6 @@ AllCops:
   - core/boot/option.rb
   - core/boot/shell/generate.rb
   - core/boot/shell/makepot.rb
-  - core/boot/shell/plugin_depends.rb
   - core/boot/shell/spec.rb
   - core/config.rb
   - core/configloader.rb
@@ -50,7 +49,6 @@ AllCops:
   - core/miku/primitive.rb
   - core/miku/symbol.rb
   - core/miku/symboltable.rb
-  - core/miku/to_ruby.rb
   - core/miku/yamlisp.rb
   - core/miquire.rb
   - core/miquire_plugin.rb
