@@ -211,7 +211,7 @@ module Plugin::OpenimgGtk
     end
   end
 
-  PartialUpdateRect = Struct.new(:x, :y, :width, :height, keyword_init: false) do
+  PartialUpdateRect = Data.define(:x, :y, :width, :height) do
     def area
       width * height
     end

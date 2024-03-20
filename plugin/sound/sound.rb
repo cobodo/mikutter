@@ -1,12 +1,12 @@
 # # -*- coding: utf-8 -*-
 
 Plugin.create :sound do
-  Sound = Struct.new(:slug, :name, :play)
+  Sound = Data.define(:slug, :name, :play)
 
   # サウンドDSL
   defdsl :defsound do |slug, name, &play|
     filter_sound_servers do |servers|
-      [servers + [Sound.new(slug, name, play)]] end end
+      [servers + [Sound.new(slug:, name:, play:)]] end end
 
   on_play_sound do |filename|
     use_sound_server = UserConfig[:sound_server]

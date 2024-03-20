@@ -3,7 +3,7 @@
 require_relative 'model/photo'
 
 module Plugin::Openimg
-  ImageOpener = Struct.new(:name, :condition, :open)
+  ImageOpener = Data.define(:name, :condition, :open)
 end
 
 Plugin.create :openimg do
@@ -30,7 +30,7 @@ Plugin.create :openimg do
 
   defdsl :defimageopener do |name, condition, &proc|
     collection :openimg_image_openers do |mutation|
-      mutation.add(Plugin::Openimg::ImageOpener.new(name.freeze, condition, proc).freeze)
+      mutation.add(Plugin::Openimg::ImageOpener.new(name.freeze, condition, proc))
     end
   end
 

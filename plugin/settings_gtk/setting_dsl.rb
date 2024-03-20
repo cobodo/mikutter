@@ -71,9 +71,7 @@ class Plugin::SettingsGtk::SettingDSL < Gtk::Grid
       event_name = method_name[(method_name[6] == '_' ? 7 : 6)..(method_name.size)]
       add_event_filter(event_name.to_sym, **kwrest, &)
     elsif kwrest.empty?
-      super(method, *args, &)
-      else
-        super(method, *args, **kwrest, &)
+      super
     end
   end
 
