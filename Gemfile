@@ -17,6 +17,7 @@ group :default do
   gem 'delayer-deferred', '>= 2.2.0', '< 3.0'
   gem 'diva', '>= 2.0.1', '< 3.0'
   gem 'memoist', '>= 0.16.2', '< 0.17'
+  gem 'observer', '>= 0.1.2'
   gem 'pluggaloid', '>= 1.7.0', '< 2.0'
   gem 'typed-array', '>= 0.1.2', '< 0.2'
 end
