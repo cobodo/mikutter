@@ -26,7 +26,11 @@ module Plugin::AspectFrame
   THE_DAY = Time.new(now.year, 4, 1)..Time.new(now.year, 4, 2)
   SequenceTrueMikutter = Sequence.new(:true_mikutter, THE_DAY.first..Time.new(now.year, 4, 1, 12))
   SequenceGermanyBird = Sequence.new(:germany_bird, Time.new(now.year, 4, 1, 12)..THE_DAY.last)
-  SCHEDULE = [SequenceTrueMikutter, SequenceGermanyBird]
+  SCHEDULE = if Cairo::VERSION <= [1, 17, 6]
+               [SequenceTrueMikutter, SequenceGermanyBird]
+             else
+               [SequenceTrueMikutter]
+             end
   PREFETCH = Time.new(now.year, 3, 1)..THE_DAY.first
 
   CACHE_DIR = File.expand_path(File.join(Environment::CACHE, "af"))
