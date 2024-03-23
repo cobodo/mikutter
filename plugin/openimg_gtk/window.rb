@@ -52,7 +52,7 @@ module Plugin::OpenimgGtk
         new_rect = PartialUpdateRect.new(*xywh)
         atomic do
           if rect
-            rect.expand(new_rect)
+            rect = rect.expand(new_rect)
           else
             rect = new_rect
             Delayer.new do
@@ -97,6 +97,7 @@ module Plugin::OpenimgGtk
       error exception
     end
 
+    # @param [PartialUpdateRect,nil] partial 更新範囲(nilの場合は全範囲)
     def progress(pixbuf, partial: nil)
       return unless pixbuf
       context = nil
@@ -112,11 +113,12 @@ module Plugin::OpenimgGtk
       end
       context ||= Cairo::Context.new(@image_surface)
       context.save do
-        if partial
+        case partial
+        in x:, y:, width: w, height: h
           context.set_source_pixbuf(pixbuf)
-          context.rectangle(*partial)
+          context.rectangle(x, y, w, h)
           context.fill
-        else
+        in nil
           context.set_source_color(Cairo::Color::BLACK)
           context.paint
           context.set_source_pixbuf(pixbuf)
@@ -217,11 +219,12 @@ module Plugin::OpenimgGtk
     end
 
     def expand(rect)
-      self.x = [x, rect.x].min
-      self.y = [y, rect.y].min
-      self.width = [width, rect.width].max
-      self.height = [height, rect.height].max
-      self
+      PartialUpdateRect.new(
+        x: [x, rect.x].min,
+        y: [y, rect.y].min,
+        width: [width, rect.width].max,
+        height: [height, rect.height].max
+      )
     end
 
     # _other_ を _self_ に内接するように拡大・縮小した場合の位置 _x_, _y_, 拡大率 _rate_ を返す
