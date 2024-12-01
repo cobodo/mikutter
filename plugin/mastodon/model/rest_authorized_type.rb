@@ -35,6 +35,14 @@ module Plugin::Mastodon
       set_endpoint_timelines('direct')
     end
 
+    def bookmarks
+      @datasource_slug = "mastodon-#{world.account.acct}-bookmarks".to_sym
+      @title = Plugin[:mastodon]._('Mastodon/%{domain}/%{acct}/ブックマーク') % {domain: world.server.domain, acct: world.account.acct}
+      @perma_link = Diva::URI.new('https://%{domain}/api/v1/bookmarks' % {domain: server.domain})
+      @response_entities = :status
+      self
+    end
+
     def list(list_id:, title:)
       # params[:list] = list_id
       @datasource_slug = "mastodon-#{world.account.acct}-list-#{list_id}".to_sym

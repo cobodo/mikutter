@@ -110,6 +110,7 @@ Plugin.create(:mastodon) do
             world.sse.user,
             world.sse.mention,
             world.sse.direct,
+            world.rest.bookmarks,
             world.sse.public,
             world.sse.public(only_media: true),
             world.sse.public_local,
