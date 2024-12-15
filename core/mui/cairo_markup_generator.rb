@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
+# frozen_string_literal: true
 
 require 'gtk3'
 require 'lib/diva_hacks'
 
 module Pango
-  ESCAPE_RULE = {'&': '&amp;'.freeze ,'>': '&gt;'.freeze, '<': '&lt;'.freeze}.freeze
+  ESCAPE_RULE = {'&' => '&amp;' ,'>' => '&gt;', '<' => '&lt;'}.freeze
   class << self
 
     # テキストをPango.parse_markupで安全にパースできるようにエスケープする。
