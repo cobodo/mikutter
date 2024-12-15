@@ -27,11 +27,6 @@ class Plugin::GUI::Fragment
     Plugin.call(:fragment_created, self)
   end
 
-  def retriever; model end
-  def user; model end
-  deprecate :retriever, "model", 2018, 03
-  deprecate :user, "model", 2017, 2
-
   # 完全なユーザ情報が取得できたらコールバックする
   def model_complete(&callback)
     type_strict model => Diva::Model, callback => Proc

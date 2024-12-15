@@ -10,7 +10,7 @@ module Mopt
     error_level: 1 }
 
   def confroot
-    @opts[:confroot] || ENV['MIKUTTER_CONFROOT'] || File.join(Dir.home, '.mikutter')
+    @opts[:confroot] || ENV.fetch('MIKUTTER_CONFROOT') { File.join(Dir.home, '.mikutter') }
   end
 
   def method_missing(key)

@@ -24,7 +24,7 @@ module LogFormatter
           severity_decorate: severity_decorate(severity),
           datetime: format_datetime(time),
           pid: Process.pid,
-          progname: progname,
+          progname:,
           message: msg2str(message)
         }
         msg.gsub(FOLLOW_DIR, '{MIKUTTER_DIR}')

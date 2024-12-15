@@ -1,5 +1,5 @@
 #!/bin/sh
-# -*- coding: utf-8 -*-
+# -*- coding: utf-8; mode: ruby -*-
 exec ruby -x "$0" "$@"
 #!ruby
 =begin rdoc
@@ -13,7 +13,9 @@ http://opensource.org/licenses/mit-license.php
 =end
 module Mikutter; end
 
-if !ENV['DISABLE_BUNDLER_SETUP'] || ['', '0'].include?(ENV['DISABLE_BUNDLER_SETUP'].to_s)
+Regexp.timeout = 1.0
+
+if !ENV.fetch('DISABLE_BUNDLER_SETUP', nil) || ['', '0'].include?(ENV.fetch('DISABLE_BUNDLER_SETUP', nil).to_s)
   begin
     ENV['BUNDLE_GEMFILE'] = File.expand_path(File.join(File.dirname($0), "Gemfile"))
     require 'bundler/setup'
@@ -59,6 +61,7 @@ Plugin.call(:boot, nil)
 # _profile_ がtrueなら、プロファイリングした結果を一時ディレクトリに保存する
 def boot!(profile)
   begin
+    RubyVM::YJIT.enable if RUBY_VERSION.split('.') >= %w[3 3]
     if profile
       require 'ruby-prof'
       begin

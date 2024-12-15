@@ -5,15 +5,15 @@ require 'gtk3'
 module Gtk::InnerTLDarkMatterPurification
   attr_accessor :collect_counter
 
-  def initialize(*args)
+  def initialize(*)
     @collect_counter = 256
-    super(*args)
+    super(*)
   end
 end
 
 module Gtk::TimelineDarkMatterPurification
-  def initialize(*args)
-    super(*args)
+  def initialize(*)
+    super(*)
     refresh_timer
   end
 

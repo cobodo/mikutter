@@ -31,7 +31,7 @@ module Plugin::Mastodon
 
   class API
     LINK_HEADER_MATCHER = %r<^<(.*)>; rel="(.*)"$>.freeze
-    ExceptionResponse = Struct.new(:body) do
+    ExceptionResponse = Data.define(:body) do
       def code
         0
       end

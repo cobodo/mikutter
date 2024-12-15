@@ -11,10 +11,10 @@ class Plugin::Achievement::Achievement
     @events = Set.new
   end
 
-  def hint ; @options[:hint] || "" end
-  def description ; @options[:description] || "" end
-  def icon ; @options[:icon] end
-  def hidden? ; @options[:hidden] end
+  def hint = @options[:hint] || ""
+  def description = @options[:description] || ""
+  def icon = @options[:icon]
+  def hidden? = @options[:hidden]
 
   # 解除されていれば真
   def took?

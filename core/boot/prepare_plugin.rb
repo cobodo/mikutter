@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+
 # プラグインのロードパスを構築する
 
 require 'miquire_plugin'

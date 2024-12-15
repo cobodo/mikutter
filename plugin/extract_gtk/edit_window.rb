@@ -19,7 +19,7 @@ class Plugin::ExtractGtk::EditWindow < Gtk::Window
   def initialize(extract, plugin)
     @plugin = plugin
     @extract = extract
-    super(_('%{name} - 抽出タブ - %{application_name}') % { name: name, application_name: Environment::NAME })
+    super(_('%{name} - 抽出タブ - %{application_name}') % { name:, application_name: Environment::NAME })
 
     notebook = Gtk::Notebook.new
     notebook.expand = true
@@ -92,7 +92,7 @@ class Plugin::ExtractGtk::EditWindow < Gtk::Window
       input _('名前'), :name
       shortcuts = [Skin.default_dir]
       Skin.user_dir and shortcuts << Skin.user_dir
-      photoselect _('アイコン'), :icon, dir: Skin.path, shortcuts: shortcuts
+      photoselect(_('アイコン'), :icon, dir: Skin.path, shortcuts:)
       settings _('通知') do
         fileselect _('サウンド'), :sound,
                    dir: File.join(Skin.default_dir, 'sounds'),
@@ -117,7 +117,7 @@ class Plugin::ExtractGtk::EditWindow < Gtk::Window
   end
 
   def refresh_title
-    set_title _('%{name} - 抽出タブ - %{application_name}') % { name: name, application_name: Environment::NAME }
+    set_title _('%{name} - 抽出タブ - %{application_name}') % { name:, application_name: Environment::NAME }
   end
 
   private

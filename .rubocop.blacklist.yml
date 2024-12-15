@@ -8,7 +8,6 @@ AllCops:
   - core/boot/option.rb
   - core/boot/shell/generate.rb
   - core/boot/shell/makepot.rb
-  - core/boot/shell/plugin_depends.rb
   - core/boot/shell/spec.rb
   - core/config.rb
   - core/configloader.rb
@@ -17,7 +16,6 @@ AllCops:
   - core/lib/diva_hacks/entity.rb
   - core/lib/diva_hacks/entity/blank_entity.rb
   - core/lib/diva_hacks/entity/regexp_entity.rb
-  - core/lib/diva_hacks/entity/segment.rb
   - core/lib/diva_hacks/entity/url_entity.rb
   - core/lib/diva_hacks/mixin.rb
   - core/lib/diva_hacks/mixin/message_mixin.rb
@@ -50,7 +48,6 @@ AllCops:
   - core/miku/primitive.rb
   - core/miku/symbol.rb
   - core/miku/symboltable.rb
-  - core/miku/to_ruby.rb
   - core/miku/yamlisp.rb
   - core/miquire.rb
   - core/miquire_plugin.rb

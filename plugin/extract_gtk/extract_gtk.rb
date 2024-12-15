@@ -57,7 +57,7 @@ Plugin.create :extract_gtk do
     dialog = Gtk::MessageDialog.new(parent: window,
                                     type: :question,
                                     buttons: :none,
-                                    message: message)
+                                    message:)
     dialog.add_button Gtk::Stock::CANCEL, :reject
     btn_remove = dialog.add_button Gtk::Stock::REMOVE, :accept
     btn_remove.style_context.add_class 'destructive-action'

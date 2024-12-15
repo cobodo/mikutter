@@ -6,7 +6,7 @@ module Plugin::UITranslate
   LocaleDirectory = File.join(CHIConfig::CACHE, "uitranslator", "locale").freeze
   PODirectoryPrefix = 'po'.freeze
   LanguageMatcher = %r<#{PODirectoryPrefix}#{File::SEPARATOR}(\w+)#{File::SEPARATOR}.+?\.po\Z>.freeze
-  LanguageFileInfo = Struct.new(:po, :mo)
+  LanguageFileInfo = Data.define(:po, :mo)
 end
 
 Plugin.create :uitranslator do

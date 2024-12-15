@@ -49,31 +49,29 @@ class Plugin::SettingsGtk::SettingDSL < Gtk::Grid
     Plugin::Settings::Listener[key].set(value)
   end
 
-  def add_event(event_name, **kwrest, &callback)
+  def add_event(event_name, **kwrest, &)
     kwrest[:tags] = [*kwrest[:tags], default_handler_tag]
-    Plugin[:settings].add_event(event_name, **kwrest, &callback)
+    Plugin[:settings].add_event(event_name, **kwrest, &)
   end
 
-  def add_event_filter(event_name, **kwrest, &callback)
+  def add_event_filter(event_name, **kwrest, &)
     kwrest[:tags] = [*kwrest[:tags], default_handler_tag]
-    Plugin[:settings].add_event_filter(event_name, **kwrest, &callback)
+    Plugin[:settings].add_event_filter(event_name, **kwrest, &)
   end
 
   # マジックメソッドを追加する。
   # on_?name :: add_event(name)
   # filter_?name :: add_event_filter(name)
-  def method_missing(method, *args, **kwrest, &proc)
+  def method_missing(method, *, **kwrest, &)
     method_name = method.to_s
     if method_name.start_with?('on')
       event_name = method_name[(method_name[2] == '_' ? 3 : 2)..(method_name.size)]
-      add_event(event_name.to_sym, *args, **kwrest, &proc)
+      add_event(event_name.to_sym, *, **kwrest, &)
     elsif method_name.start_with?('filter')
       event_name = method_name[(method_name[6] == '_' ? 7 : 6)..(method_name.size)]
-      add_event_filter(event_name.to_sym, **kwrest, &proc)
+      add_event_filter(event_name.to_sym, **kwrest, &)
     elsif kwrest.empty?
-      super(method, *args, &proc)
-      else
-        super(method, *args, **kwrest, &proc)
+      super
     end
   end
 

@@ -16,10 +16,10 @@ module Blowfish::ECB
     #
     # Encrypts given data.
     def encrypt(data)
-      bytes = data.unpack("C*")
+      bytes = data.unpack('C*')
       pad_len = 8 - (bytes.size % 8)
       bytes.push(*([pad_len] * pad_len))
-      Blowfish::ECB.encrypt(bytes.pack("C*"), @key)
+      Blowfish::ECB.encrypt(bytes.pack('C*'), @key)
     end
 
     # call-seq:
@@ -37,7 +37,7 @@ module Blowfish::ECB
 
       # Last byte indicates the size of padding.
       # Strip the padding from res accordingly.
-      pad_len = decoded[-1].unpack("C")[0]
+      pad_len = decoded[-1].unpack1('C')
       decoded[0...-pad_len]
     end
   end

@@ -16,7 +16,7 @@ class Gtk::TimeLine::InnerTL < Gtk::CompatListView
   type_register('GtkInnerTL')
 
   # TLの値を返すときに使う
-  Record = Struct.new(:uri, :message, :order, :miracle_painter)
+  Record = Data.define(:uri, :message, :order, :miracle_painter)
 
   URI = 0
   MESSAGE = 1

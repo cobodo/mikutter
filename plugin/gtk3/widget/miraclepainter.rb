@@ -65,7 +65,7 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
 
   WHITE = [1.0, 1.0, 1.0].freeze
   BLACK = [0.0, 0.0, 0.0].freeze
-  NUMERONYM_MATCHER = /[a-zA-Z]{4,}/.freeze
+  NUMERONYM_MATCHER = /[a-zA-Z]{4,}/
   NUMERONYM_CONVERTER = ->(r) { "#{r[0]}#{r.size - 2}#{r[-1]}" }
 
   attr_reader :model
@@ -479,7 +479,7 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
         draw_area = layout.index_to_pos(shape.start_index)
         width = draw_area.width / Pango::SCALE
         height = draw_area.height / Pango::SCALE
-        pixbuf = photo.load_pixbuf(width: width, height: height) do
+        pixbuf = photo.load_pixbuf(width:, height:) do
           queue_draw
         end
         x = draw_area.x / Pango::SCALE

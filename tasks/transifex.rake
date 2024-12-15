@@ -12,7 +12,7 @@ namespace 'transifex' do
     require 'boot/delayer'
     require 'miquire_plugin'
 
-    project_name = ENV['TRANSIFEX_PROJECT_NAME']
+    project_name = ENV.fetch('TRANSIFEX_PROJECT_NAME')
 
     Dir.mktmpdir('mikutter-transifex-upload') do |confroot|
       Mopt.parse(["--confroot=#{confroot}"], exec_command: false)

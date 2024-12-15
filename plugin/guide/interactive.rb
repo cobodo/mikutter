@@ -41,7 +41,7 @@ module Plugin::Guide
   end
 
   class SubPartsGuide < Gdk::SubParts
-    Button = Struct.new(:layout, :value, :x, :y, :width, :height)
+    Button = Data.define(:layout, :value, :x, :y, :width, :height)
     OutsideOffset = 48          # 最初のボタンの左端との隙間
     ButtonLeft = 6              # ボタンの左端と文字の左側の距離
     ButtonRight = 6             # ボタンの右端と文字の右側の距離
