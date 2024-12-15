@@ -16,7 +16,6 @@ AllCops:
   - core/lib/diva_hacks/entity.rb
   - core/lib/diva_hacks/entity/blank_entity.rb
   - core/lib/diva_hacks/entity/regexp_entity.rb
-  - core/lib/diva_hacks/entity/segment.rb
   - core/lib/diva_hacks/entity/url_entity.rb
   - core/lib/diva_hacks/mixin.rb
   - core/lib/diva_hacks/mixin/message_mixin.rb
