@@ -5,6 +5,7 @@ Plugin.create(:mastodon_rest) do
     [ new_world.rest.user,
       new_world.rest.mention,
       new_world.rest.direct,
+      new_world.rest.bookmarks,
       new_world.rest.public,
       new_world.rest.public_local,
       new_world.rest.public(only_media: true),
