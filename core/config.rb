@@ -44,6 +44,6 @@ module CHIConfig
   NeverRetrieveOverlappedMumble = false
 
   # このソフトのバージョン。
-  VERSION = [5, 1, 0, 1]
+  VERSION = [5, 1, 0, 2]
 
 end
