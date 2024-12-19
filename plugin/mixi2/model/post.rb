@@ -14,7 +14,7 @@ module Mixi2
     field.uri :uri, required: true
     field.time :created, required: true
 
-    POST_URI_REGEXP = %r!\Ahttps://mixi.social/@(?<screen_name>[A-Za-z_]+)/posts/(?<post_uuid>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\z!
+    POST_URI_REGEXP = %r!\Ahttps://mixi.social/@(?<screen_name>[A-Za-z0-9_]+)/posts/(?<post_uuid>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\z!
 
     handle POST_URI_REGEXP do |uri|
       notice "mixi2: #{uri} is matched!"

@@ -14,7 +14,7 @@ module Mixi2
     field.uri :uri, required: true
     field.uri :icon_url, required: true
 
-    USER_URI_REGEXP = %r!\Ahttps://mixi.social/@(?<screen_name>[A-Za-z_]+)\z!
+    USER_URI_REGEXP = %r!\Ahttps://mixi.social/@(?<screen_name>[A-Za-z0-9_]+)\z!
 
     handle USER_URI_REGEXP do |uri|
       Thread.new {
