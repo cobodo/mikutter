@@ -17,17 +17,18 @@ module Mixi2
     USER_URI_REGEXP = %r!\Ahttps://mixi.social/@(?<screen_name>[A-Za-z0-9_]+)\z!
 
     handle USER_URI_REGEXP do |uri|
+      uri = Diva::URI(uri)
       Thread.new {
-        Nokogiri::HTML(URI.open(uri, &:read))
+        Nokogiri::HTML(uri.to_uri.open(&:read))
       }.next { |doc|
-        self.new(
+        new(
           name: USER_URI_REGEXP.match(uri.to_s)['screen_name'],
           title: doc.at_css('meta[property="og:title"]').attribute('content').value,
           description: doc.at_css('meta[property="og:description"]').attribute('content').value,
           uri:,
           icon_url: doc.at_css('meta[property="og:image"]').attribute('content').value
         )
-      }
+      }.terminate
     end
 
     def icon
