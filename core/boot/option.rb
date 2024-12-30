@@ -10,7 +10,7 @@ module Mopt
     error_level: 1 }
 
   def confroot
-    @opts[:confroot] || ENV['MIKUTTER_CONFROOT'] || File.join(Dir.home, '.mikutter')
+    @opts[:confroot] || ENV.fetch('MIKUTTER_CONFROOT') { File.join(Dir.home, '.mikutter') }
   end
 
   def method_missing(key)
@@ -34,6 +34,7 @@ module Mopt
         @opts[:confroot] = File.expand_path(v) }
       opt.on('--daemon', '-d'){
         Process.daemon(true) }
+      opt.on('--color', 'Colorize terminal output') { @opts[:color] = !Gem.win_platform? }
       opt.on('--clean', 'delete all caches and duplicated files') { |v|
         require 'fileutils'
         require_relative '../utils'
@@ -54,27 +55,37 @@ module Mopt
         puts Environment::NAME + ' ' +  Environment::VERSION.to_s
         exit }
       opt.on('-h', '--help', "Show this message"){
+        @opts[:help] = true }
+
+      opt.parse!(argv)
+
+      if exec_command
+        require 'boot/prepare_plugin' # TODO: これも消したい
+      end
+      if @opts[:help]
         puts opt
         puts "command are:"
         puts "        generate [plugin_slug]       generate plugin template at ~/.mikutter/plugin/"
         puts "        spec [directory]             generate plugin spec. ex) mikutter spec ~/.mikutter/plugin/test"
         puts "        makepot                      generate .pot file all plugins."
-        puts "        plugin_depends               Output plugin dependencies."
-        exit }
 
-      opt.parse!(argv)
-
-      if exec_command and argv[0]
-        require_relative '../utils'
-        require 'boot/check_config_permission'
-        file = File.join(__dir__, "shell/#{argv[0]}.rb")
-        if FileTest.exist?(file)
-          require file
-        else
-          puts "no such command: #{argv[0]}"
+        Prelude.load_all
+        unless Prelude.commands.empty?
+          puts 'plugin commands are:'
+          commands = Prelude.commands.sort_by(&:full_name)
+          length = [29, commands.map { |cmd| cmd.full_name.size }.max + 1].max
+          commands.each do |cmd|
+            puts "        #{cmd.full_name.ljust(length)}#{cmd.description}"
+          end
         end
         exit
+      end
+
+      if exec_command and argv[0]
+        Prelude.execute!(argv[0])
       end
     end
   end
 end
+
+require_relative 'prelude'

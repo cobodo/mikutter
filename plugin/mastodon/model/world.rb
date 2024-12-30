@@ -241,6 +241,22 @@ module Plugin::Mastodon
       }
     end
 
+    def bookmark(status)
+      Plugin::Mastodon::API.get_local_status_id(self, status).next{ |status_id|
+        Plugin::Mastodon::API.call(:post, domain, "/api/v1/statuses/#{status_id}/bookmark", access_token)
+      }.next{
+        status.bookmarked = true
+      }
+    end
+
+    def unbookmark(status)
+      Plugin::Mastodon::API.get_local_status_id(self, status).next{ |status_id|
+        Plugin::Mastodon::API.call(:post, domain, "/api/v1/statuses/#{status_id}/unbookmark", access_token)
+      }.next{
+        status.bookmarked = false
+      }
+    end
+
     def report_for_spam(statuses, comment)
       Deferred.when(
         Plugin::Mastodon::API.get_local_account_id(self, statuses.first.account),

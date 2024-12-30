@@ -6,7 +6,7 @@ require 'gtk3'
 module Gdk::Coordinate
   attr_accessor :width, :color, :icon_width, :icon_height, :icon_margin
 
-  CoordinateStruct = Struct.new(:main_icon, :main_text, :header_text, :reply)
+  Coordinate = Data.define(:main_icon, :main_text, :header_text, :reply)
 
   DEPTH = Gdk::Visual.system.depth
   SCALE = Gdk::Visual.system.screen.resolution / 100
@@ -91,19 +91,20 @@ module Gdk::Coordinate
 
   # 座標系を構造体にまとめて返す
   def coordinate
-    @coordinate ||= CoordinateStruct.new(Region.new(icon_margin, # メインアイコン
-                                                    icon_margin,
-                                                    icon_width,
-                                                    icon_height),
-                                         Region.new(icon_width + icon_margin * 2, # つぶやき本文
-                                                    lambda{ pos.header_text.bottom },
-                                                    width - icon_width - icon_margin * 4,
-                                                    0),
-                                         Region.new(icon_width + icon_margin * 2, # ヘッダ
-                                                    icon_margin,
-                                                    width - (icon_width + icon_margin * 4),
-                                                    lambda{ header_left.size[1] / Pango::SCALE })
-                                         )
+    @coordinate ||= Coordinate.new(
+      Region.new(icon_margin, # メインアイコン
+                 icon_margin,
+                 icon_width,
+                 icon_height),
+      Region.new(icon_width + icon_margin * 2, # つぶやき本文
+                 lambda{ pos.header_text.bottom },
+                 width - icon_width - icon_margin * 4,
+                 0),
+      Region.new(icon_width + icon_margin * 2, # ヘッダ
+                 icon_margin,
+                 width - (icon_width + icon_margin * 4),
+                 lambda{ header_left.size[1] / Pango::SCALE })
+    )
   end
   alias :pos :coordinate
 

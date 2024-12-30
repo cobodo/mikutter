@@ -67,8 +67,8 @@ Plugin.create :gtk3 do
           end
         else
           modified = geometry[i_window.slug] = {
-            size: size,
-            position: position
+            size:,
+            position:
           }
         end
         if modified
@@ -556,10 +556,10 @@ Plugin.create :gtk3 do
 
   on_gui_dialog do |plugin, title, default, proc, promise|
     Plugin::Gtk3::Dialog.open(
-      plugin: plugin,
-      title: title,
-      default: default,
-      promise: promise,
+      plugin:,
+      title:,
+      default:,
+      promise:,
       parent: @parent,
       &proc
     )

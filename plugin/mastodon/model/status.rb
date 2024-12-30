@@ -31,6 +31,7 @@ module Plugin::Mastodon
     field.has :application, Application
     field.string :language
     field.bool :pinned
+    field.bool :bookmarked
 
     field.string :domain, required: true # APIには無い追加フィールド
 
@@ -51,6 +52,7 @@ module Plugin::Mastodon
     alias :perma_link :url
     alias :muted? :muted
     alias :pinned? :pinned
+    alias :bookmarked? :bookmarked
     alias :retweet_ancestor :reblog
     alias :sensitive? :sensitive # NSFW系プラグイン用
 

@@ -14,7 +14,7 @@ module Plugin::AspectFrame
   def self.now
     Time.new end
 
-  Sequence = Struct.new(:slug, :range) do
+  Sequence = Data.define(:slug, :range) do
     def ===(other)
       case other
       when Sequence

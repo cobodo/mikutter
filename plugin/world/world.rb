@@ -22,7 +22,7 @@ Plugin.create(:world) do
   # アカウント _1_ を削除する
   defevent :world_destroy, prototype: [Diva::Model]
 
-  world_struct = Struct.new(:slug, :name, :proc)
+  world_struct = Data.define(:slug, :name, :proc)
   @world_slug_dict = {} # world_slug(Symbol) => World URI(Diva::URI)
 
   defdsl :world_setting do |world_slug, world_name, &proc|

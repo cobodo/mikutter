@@ -2,7 +2,7 @@
 
 module Plugin::Spell
 
-  Spell = Struct.new(:name, :constraint, :condition, :proc) do
+  Spell = Data.define(:name, :constraint, :condition, :proc) do
     def match(models, optional)
       Set.new(constraint.map{|a| Diva::Model(a) }) == Set.new(models.map{|a| a.class }) and condition?(models, optional)
     end
