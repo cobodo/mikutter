@@ -66,17 +66,6 @@ Plugin.create :photo_support do
     URI.open(result.attribute('src'))
   end
 
-  # moby picture
-  defimageopener('moby picture', %r<^http://moby.to/[a-zA-Z0-9]+>) do |display_url|
-    connection = HTTPClient.new
-    connection.ssl_config.set_default_paths
-    page = connection.get_content(display_url)
-    next nil if page.empty?
-    doc = Nokogiri::HTML(page)
-    result = doc.css('#main_picture').first
-    URI.open(result.attribute('src'))
-  end
-
   # gyazo
   defimageopener('gyazo', %r<\Ahttps?://gyazo.com/[a-zA-Z0-9]+>) do |display_url|
     begin
@@ -91,19 +80,6 @@ Plugin.create :photo_support do
     end
   end
 
-  # 携帯百景
-  defimageopener('携帯百景', %r<^http://movapic.com/(?:[a-zA-Z0-9]+/pic/\d+|pic/[a-zA-Z0-9]+)>) do |display_url|
-    connection = HTTPClient.new
-    connection.ssl_config.set_default_paths
-    page = connection.get_content(display_url)
-    next nil if page.empty?
-    doc = Nokogiri::HTML(page)
-    result = doc.css('.image').lazy.find_all{ |dom|
-      %r<^http://image\.movapic\.com/pic/> =~ dom.attribute('src')
-    }.first
-    URI.open(result.attribute('src'))
-  end
-
   # piapro
   defimageopener('piapro', %r<^http://piapro.jp/t/[a-zA-Z0-9]+>) do |display_url|
     connection = HTTPClient.new
@@ -115,27 +91,6 @@ Plugin.create :photo_support do
     url = dom && dom.attribute('src')
     if url
       URI.open(url) end
-  end
-
-  # img.ly
-  defimageopener('img.ly', %r<^http://img\.ly/[a-zA-Z0-9_]+>) do |display_url|
-    connection = HTTPClient.new
-    connection.ssl_config.set_default_paths
-    page = connection.get_content(display_url)
-    next nil if page.empty?
-    doc = Nokogiri::HTML(page)
-    result = doc.css('#the-image').first
-    URI.open(result.attribute('src'))
-  end
-
-  # jigokuno.com
-  defimageopener('jigokuno.com', %r<^http://jigokuno\.com/\?eid=\d+>) do |display_url|
-    connection = HTTPClient.new
-    connection.ssl_config.set_default_paths
-    page = connection.get_content(display_url)
-    next nil if page.empty?
-    doc = Nokogiri::HTML(page)
-    URI.open(doc.css('img.pict').first.attribute('src'))
   end
 
   # はてなフォトライフ
@@ -158,12 +113,6 @@ Plugin.create :photo_support do
     doc = Nokogiri::HTML(page)
     result = doc.css('link[rel="image_src"]').first
     URI.open(result.attribute('href').to_s)
-  end
-
-  # Fotolog
-  defimageopener('Fotolog', %r<\Ahttps?://(?:www\.)?fotolog\.com/\w+/\d+/?>) do |display_url|
-    img = Plugin::PhotoSupport.インスタ映え(display_url)
-    URI.open(img) if img
   end
 
   # フォト蔵
@@ -199,26 +148,9 @@ Plugin.create :photo_support do
     URI.open(img) if img
   end
 
-  # yfrog
-  defimageopener('yfrog', %r#\Ahttps?://yfrog\.com/es3bcstj\Z#) do
-    img = Plugin::PhotoSupport.d250g2('http://router-cake.d250g2.com/')
-    URI.open(img) if img
-  end
-
   defimageopener('いらすとや', %r<https?://(?:www.)?irasutoya\.com/\d{4}/\d{2}/.+\.html>) do |display_url|
     img = Plugin::PhotoSupport.d250g2(display_url)
     URI.open(img) if img
-  end
-
-  # vine
-  defimageopener('vine', %r<\Ahttps?://vine\.co/v/[a-zA-Z0-9]+>) do |display_url|
-    connection = HTTPClient.new
-    connection.ssl_config.set_default_paths
-    page = connection.get_content(display_url)
-    next nil if page.empty?
-    doc = Nokogiri::HTML(page)
-    result = doc.css('meta[property="twitter:image:src"]')
-    URI.open(result.attribute('content').value)
   end
 
   # xkcd.com
