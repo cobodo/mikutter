@@ -467,7 +467,7 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
     layout.text = plain_description
     layout.width = main_text_rect.width * Pango::SCALE
     layout.attributes = textselector_attr_list(
-      description_attr_list(emoji_height: layout.context.font_description.forecast_font_size)
+      description_attr_list(emoji_height: layout.context.font_description.forecast_font_size, pango_context: layout.context)
     )
     layout.wrap = Pango::WrapMode::CHAR
     if context
