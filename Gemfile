@@ -12,7 +12,7 @@ source 'https://rubygems.org'
 ruby '>= 3.2'
 
 group :default do
-  gem 'addressable', '>= 2.8.0', '< 2.9'
+  gem 'addressable', '>= 2.8.0', '< 2.10'
   gem 'delayer', '>= 1.2.1', '< 2.0'
   gem 'delayer-deferred', '>= 2.2.0', '< 3.0'
   gem 'diva', '>= 2.0.1', '< 3.0'
