@@ -2,6 +2,9 @@
 
 require "gettext"
 
+# 原文（msgid）が日本語なので、訳がない場合に英語ではなく原文を表示させる
+Locale.default = "ja"
+
 module Plugin::UITranslate
   LocaleDirectory = File.join(CHIConfig::CACHE, "uitranslator", "locale").freeze
   PODirectoryPrefix = 'po'.freeze
