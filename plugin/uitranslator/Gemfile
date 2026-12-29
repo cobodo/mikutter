@@ -1,6 +1,6 @@
 source 'https://rubygems.org'
 
 group :default do
-  gem 'gettext', '3.4.1'
-  gem 'prime', '~> 0.1.2'
+  gem 'gettext'
+  gem 'prime'
 end

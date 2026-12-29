@@ -8,18 +8,22 @@ def source(url)
 end
 
 source 'https://rubygems.org'
+plugin "rubygems-requirements-system"
 
 ruby '>= 3.2'
 
 group :default do
-  gem 'addressable', '>= 2.8.0', '< 2.10'
-  gem 'delayer', '>= 1.2.1', '< 2.0'
-  gem 'delayer-deferred', '>= 2.2.0', '< 3.0'
-  gem 'diva', '>= 2.0.1', '< 3.0'
-  gem 'memoist', '>= 0.16.2', '< 0.17'
-  gem 'observer', '>= 0.1.2'
-  gem 'pluggaloid', '>= 1.7.0', '< 2.0'
-  gem 'typed-array', '>= 0.1.2', '< 0.2'
+  gem 'addressable'
+  gem 'delayer'
+  gem 'delayer-deferred'
+  gem 'diva'
+  gem 'memoist'
+  gem 'observer'
+  gem 'pluggaloid'
+  gem 'typed-array'
+
+  gem 'logger'
+  gem 'benchmark'
 end
 
 group :test do
