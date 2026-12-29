@@ -8,6 +8,7 @@ module Plugin::Settings
     :multitext,
     :fileselect,
     :photoselect,
+    :commandselect,
     :font,
     :select,
     :dirselect,

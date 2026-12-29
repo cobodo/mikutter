@@ -226,46 +226,11 @@ module Gtk::FormDSL
       preview_button.image.load_model fs_photo_thumbnail(filename), rect
     end
     entry.ssc :icon_press do
-      file_chooser = Gtk::FileChooserDialog.new(
-        title: title, parent: get_ancestor(Gtk::Window), action: :open,
-        buttons: [[Gtk::Stock::CANCEL, Gtk::ResponseType::CANCEL],
-                  [Gtk::Stock::OPEN, Gtk::Dialog::RESPONSE_ACCEPT]]
-      )
-      dir and file_chooser.current_folder = dir
-
-      if use_preview
-        file_chooser.preview_widget = Gtk::Image.new
-        file_chooser.ssc :update_preview do
-          filename = file_chooser.preview_filename
-          pixbuf = GdkPixbuf::Pixbuf.new file: filename, width: 128, height: 128
-          pixbuf and file_chooser.preview_widget.pixbuf = pixbuf
-          file_chooser.preview_widget_active = !!pixbuf
-        rescue
-          file_chooser.preview_widget_active = false
-        end
+      open_file_chooser(title:, dir:, shortcuts:, filters:, use_preview:) do |filename|
+        self[key] = entry.text = filename
+        photo = fs_photo_thumbnail self[key]
+        preview_button.image = Gtk::WebIcon.new photo, *size
       end
-      file_chooser.ssc :response do |_, response_id|
-        case response_id
-        when Gtk::ResponseType::ACCEPT
-          self[key] = entry.text = file_chooser.filename
-          photo = fs_photo_thumbnail self[key]
-          preview_button.image = Gtk::WebIcon.new photo, *size
-        end
-        file_chooser.destroy
-      end
-
-      dir and file_chooser.current_folder = dir
-
-      shortcuts&.each(&file_chooser.method(:add_shortcut_folder)) 
-
-      filters&.each do |k, v|
-        filter = Gtk::FileFilter.new
-        filter.name = k
-        v.each { |ext| filter.add_pattern "*.#{ext}" }
-        file_chooser.add_filter filter
-      end
-
-      file_chooser.show_all
     end
 
     box = Gtk::Box.new :horizontal
@@ -274,6 +239,41 @@ module Gtk::FormDSL
     box.style_context.add_class 'linked'
     box << preview_button
     box.pack_start entry, fill: true, expand: true
+
+    attach_next_to label, nil, :bottom, 1, 1
+    attach_next_to box, label, :right, 1, 1
+
+    Chainable.new entry
+  end
+
+  # コマンドを、名前の入力かファイルの選択で指定する
+  # ==== Args
+  # [text] ラベルテキスト
+  # [key] キー
+  # [title:] ファイル選択ダイアログのタイトル(String)
+  # [shortcuts:] ファイル選択ダイアログのサイドバーに表示しておくディレクトリの絶対パスの配列(Array)
+  # [filters:] ファイル選択ダイアログの拡張子フィルタ(Hash)。photoselectと同じ
+  def commandselect(text, key, title: text.to_s, shortcuts: nil, filters: nil)
+    label = Gtk::Label.new text
+    label.halign = :start
+
+    entry = build_entry(key)
+
+    button = Gtk::Button.new icon_name: 'document-open-symbolic'
+    button.ssc :clicked do
+      # 既にファイルが指定されていれば、同じディレクトリから選び始める
+      dir = File.dirname(entry.text) if File.file?(entry.text)
+      open_file_chooser(title:, dir:, shortcuts:, filters:) do |filename|
+        entry.text = filename
+      end
+    end
+
+    box = Gtk::Box.new :horizontal
+    box.halign = :fill
+    box.hexpand = true
+    box.style_context.add_class 'linked'
+    box.pack_start entry, fill: true, expand: true
+    box << button
 
     attach_next_to label, nil, :bottom, 1, 1
     attach_next_to box, label, :right, 1, 1
@@ -724,6 +724,45 @@ module Gtk::FormDSL
   end
 
 private
+
+  # ファイル選択ダイアログを開き、ファイルが選択されたらそのパスを引数にブロックを呼ぶ
+  def open_file_chooser(title:, dir: nil, shortcuts: nil, filters: nil, use_preview: false)
+    file_chooser = Gtk::FileChooserDialog.new(
+      title: title, parent: get_ancestor(Gtk::Window), action: :open,
+      buttons: [[Gtk::Stock::CANCEL, Gtk::ResponseType::CANCEL],
+                [Gtk::Stock::OPEN, Gtk::Dialog::RESPONSE_ACCEPT]]
+    )
+    @file_chooser = file_chooser # 参照を保持しておかないと、開いている間にGCされることがある
+
+    if use_preview
+      file_chooser.preview_widget = Gtk::Image.new
+      file_chooser.ssc :update_preview do
+        filename = file_chooser.preview_filename
+        pixbuf = GdkPixbuf::Pixbuf.new file: filename, width: 128, height: 128
+        pixbuf and file_chooser.preview_widget.pixbuf = pixbuf
+        file_chooser.preview_widget_active = !!pixbuf
+      rescue
+        file_chooser.preview_widget_active = false
+      end
+    end
+    file_chooser.ssc :response do |_, response_id|
+      yield file_chooser.filename if response_id == Gtk::ResponseType::ACCEPT
+      file_chooser.destroy
+    end
+
+    dir and file_chooser.current_folder = dir
+
+    shortcuts&.each(&file_chooser.method(:add_shortcut_folder))
+
+    filters&.each do |k, v|
+      filter = Gtk::FileFilter.new
+      filter.name = k
+      v.each { |ext| filter.add_pattern "*.#{ext}" }
+      file_chooser.add_filter filter
+    end
+
+    file_chooser.show_all
+  end
 
   def build_entry(key)
     entry = Gtk::Entry.new

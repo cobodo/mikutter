@@ -118,7 +118,10 @@ class UserConfig
     :world_shifter_visibility => :auto,
 
     :miraclepainter_expand_custom_emoji => true,
-    :ui_scale => :auto
+    :ui_scale => :auto,
+
+    # URLをデフォルトブラウザで開く
+    :url_open_specified_command => false
   }
 
   @@watcher = Hash.new{ [] }

@@ -4,17 +4,28 @@ require_relative 'model/web'
 Plugin.create(:web) do
   extend Memoist
 
+  # URLを開くためのProcを得る。
+  # Procは引数としてURL(String)と、それを開くコマンド(String)を受け取り、開けなければ例外を投げる。
+  # コマンドがnilなら、デフォルトブラウザで開く。
+  # xdg-open やプロセスの起動方法がUnixと異なる環境では、このフィルタでProcを返す。
+  defevent :url_opener, prototype: [tcor(Proc, nil)]
+
+  # URLとしてそのまま書けない文字。
+  # コマンドがバッチファイルやシェルスクリプトだと特別な意味を持ちうるので、必ずエンコードする。
+  UNSAFE_URL_CHARACTERS = /[\s"'<>\\^`{|}]/
+
   intent Plugin::Web::Web, label: _('外部ブラウザで開く') do |intent_token|
     openurl(intent_token.model.perma_link.to_s)
   end
 
   def openurl(url)
-    if UserConfig[:url_open_specified_command]
-      url_open_command = UserConfig[:url_open_command]
+    url = url.gsub(UNSAFE_URL_CHARACTERS) { |c| c.bytes.map { |b| '%%%02X' % b }.join }
+    url_open_command = UserConfig[:url_open_command].to_s if UserConfig[:url_open_specified_command]
+    opener = Plugin.filtering(:url_opener, nil).first
+    if opener
+      opener.call(url, url_open_command)
+    elsif url_open_command
       bg_system(url_open_command, url)
-    elsif(defined? Win32API) then
-      shellExecuteA = Win32API.new('shell32.dll','ShellExecuteA',%w(p p p p p i),'i')
-      shellExecuteA.call(0, 'open', url.melt, 0, 0, 1)
     else
       url_open_command = find_url_open_command
       if url_open_command

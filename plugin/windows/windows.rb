@@ -3,6 +3,12 @@
 Plugin.create(:windows) do
   next unless Gem.win_platform?
 
+  require_relative 'shell'
+
+  filter_url_opener do |opener|
+    [opener || Plugin::Windows::Shell.method(:open_url).to_proc]
+  end
+
   # ドライブレターを含むfileスキームのURIを、Windowsのファイルパスにする。
   # file:///V:/foo.png のほか、パスをそのまま繋げた file:V:/foo.png も受け付ける。
   filter_file_uri_to_path do |uri, path|
