@@ -17,6 +17,8 @@ module Mainloop
           Gtk.main_iteration
           throw :__exit_mikutter if @exit_flag || Gtk.exception
         end
+        # delayを指定したDelayerは、時間が来てもここで登録しないとempty?に反映されない
+        Delayer.pop_reserve
         unless Delayer.empty?
           tick = TICK_MAX + 1
           Delayer.run_once
