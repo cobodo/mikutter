@@ -23,6 +23,7 @@ Plugin.create(:notify) do
     defnotify _('フォローされたとき'), :followed
     defnotify _('フォロー解除されたとき'), :removed
     defnotify _('リツイートされたとき'), :retweeted
+    defnotify _('引用されたとき'), :quoted
     defnotify _('ふぁぼられたとき'), :favorited
     defnotify _('ダイレクトメッセージ受信'), :direct_message
     adjustment(_('通知を表示し続ける秒数'), :notify_expire_time, 1, 60)
@@ -88,6 +89,18 @@ Plugin.create(:notify) do
         end
       end
       notify_sound(UserConfig[:notify_sound_retweeted])
+    end
+  end
+
+  on_quoted do |_, raw_messages|
+    messages = Plugin.filtering(:show_filter, raw_messages.reject(&:from_me?)).first.to_a
+    unless messages.empty?
+      if UserConfig[:notify_quoted]
+        messages.each do |message|
+          notify(message.user, _('%{from_user} に引用されました: %{text}') % { from_user: message.user.idname, text: message.to_s })
+        end
+      end
+      notify_sound(UserConfig[:notify_sound_quoted])
     end
   end
 

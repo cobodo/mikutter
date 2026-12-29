@@ -6,6 +6,7 @@ require 'typed-array'
 UserConfig[:activity_kind_order] = nil unless UserConfig[:activity_kind_order].is_a? Array
 UserConfig[:activity_kind_order] ||= %w[
   retweet
+  quoted
   favorite
   follow
   list_member_added

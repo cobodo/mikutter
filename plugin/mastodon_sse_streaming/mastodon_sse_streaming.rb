@@ -6,6 +6,7 @@ require_relative 'handler/favorite'
 require_relative 'handler/follow'
 require_relative 'handler/mention'
 require_relative 'handler/poll'
+require_relative 'handler/quote'
 require_relative 'handler/reblog'
 require_relative 'handler/update'
 
@@ -98,6 +99,12 @@ Plugin.create(:mastodon_sse_streaming) do
         connection_type
       ) do |message|
         activity(:poll, _('投票が終了しました'), description: message.uri.to_s)
+      end
+    ).add_handler(
+      Plugin::MastodonSseStreaming::Handler::Quote.new(
+        connection_type
+      ) do |message|
+        Plugin.call(:quoted, connection_type.world, [message])
       end
     )
   end

@@ -48,7 +48,21 @@ Plugin.create(:activity) do
                  children: [retweet.user, source, source.user]) }.terminate(_ 'リツイートソースが取得できませんでした') }
   end
 
+  # _messages_ は、 _world_ の投稿を引用している投稿
+  on_quoted do |world, messages|
+    Plugin.filtering(:show_filter, messages).first.each do |message|
+      activity(:quoted, "#{message.user.idname}: #{message.to_s}",
+               description:(_("@%{user} に引用されました") % {user: message.user.idname} + "\n" +
+                            [message, *message.quoting_messages].map{ |m| "@#{m.user.idname}: #{m.to_s}" }.join("\n\n")),
+               icon: message.user.icon,
+               related: true,
+               service: world,
+               children: [message.user, message, *message.quoting_messages])
+    end
+  end
+
   defactivity :retweet, _("リツイート")
+  defactivity :quoted, _("引用")
   defactivity :favorite, _("ふぁぼ")
   defactivity :follow, _("フォロー")
   defactivity :list_member_added, _("リストに追加")
