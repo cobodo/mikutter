@@ -14,8 +14,10 @@ module Plugin::Mastodon
                            path: "/#{@datasource_slug}" })
     end
 
+    # Mastodon 4.2以降は公開タイムラインのストリーミングにも認証が必要なので、
+    # 同じサーバのWorldがあればそのトークンを使う。
     def token
-      nil
+      Plugin.collect(:mastodon_worlds).find { |world| world.domain == server.domain }&.access_token
     end
 
     def public(only_media: false)

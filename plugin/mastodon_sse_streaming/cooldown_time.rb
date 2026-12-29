@@ -25,6 +25,7 @@ module Plugin::MastodonSseStreaming
     def status_code(code)
       case code
       when 410      then meltdown # Gone 二度と戻ってくることはないだろう
+      when 401, 403 then meltdown # 認証が必要、または権限がない。すぐに再試行しても結果は変わらない
       when 200..300 then reset
       when 400..500 then client_error
       when 500..600 then server_error
