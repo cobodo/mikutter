@@ -308,6 +308,34 @@ class Gtk::Notebook
   end
 end
 
+# Gtk::TreeViewは、modelのRubyオブジェクトをGCから保護しない。
+# 使用中のmodelのRubyオブジェクトが回収されると、そのインスタンス変数（gtk3 gemが持つ列の型のキャッシュなど）が
+# 解放済みのメモリを指し、クラッシュすることがあるので、TreeViewから参照しておく。
+module Gtk::TreeViewModelHolder
+  def initialize(...)
+    super
+    hold_model
+  end
+
+  def set_model(model)
+    super.tap { hold_model }
+  end
+
+  def model=(model)
+    super
+    hold_model
+  end
+
+  private
+
+  def hold_model
+    @held_model = model
+    # TreeModelFilterの場合は、元になったmodelも参照する
+    @held_child_model = @held_model.is_a?(Gtk::TreeModelFilter) ? @held_model.model : nil
+  end
+end
+Gtk::TreeView.prepend(Gtk::TreeViewModelHolder)
+
 class Cairo::Context
   class << self
     def dummy
