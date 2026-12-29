@@ -27,19 +27,19 @@ module Plugin::OpenimgGtk
           }.trap { |exception|
             error exception
             @image_surface = error_surface
-            redraw(repaint: true)
+            redraw
           }.next do
             pixbufloader.close
           end
         else
           warn "cant open: #{photo}"
           @image_surface = error_surface
-          redraw(repaint: true)
+          redraw
         end
       }.trap do |exception|
         error exception
         @image_surface = error_surface
-        redraw(repaint: true)
+        redraw
       end
       self
     end
@@ -76,18 +76,19 @@ module Plugin::OpenimgGtk
                                  .pack_start(w_wrap, fill: true, expand: true))
     end
 
-    def redraw(repaint: true)
-      return if w_wrap.destroyed?
-      gdk_window = w_wrap.window
-      return unless gdk_window
-      win_rect = PartialUpdateRect.new(*gdk_window.geometry)
-      return if win_rect.area == 0
-      gdk_window.create_cairo_context.save do |context|
-        if repaint
-          context.set_source_color(Cairo::Color::BLACK)
-          context.paint
-        end
-        *point, rate = win_rect.inscribed(@image_surface)
+    def redraw
+      w_wrap.queue_draw unless w_wrap.destroyed?
+    end
+
+    # GTKがdrawシグナルで渡すcontextに描画する。
+    # Gdk::Window#create_cairo_contextで得たcontextは、Windowを閉じた後にGCで解放されるとクラッシュすることがあるので使わない。
+    def render(widget, context)
+      rect = PartialUpdateRect.new(0, 0, widget.allocated_width, widget.allocated_height)
+      return if rect.area == 0
+      context.save do
+        context.set_source_color(Cairo::Color::BLACK)
+        context.paint
+        *point, rate = rect.inscribed(@image_surface)
         context.translate(*point)
         context.scale(rate, rate)
         context.set_source(Cairo::SurfacePattern.new(@image_surface))
@@ -101,9 +102,7 @@ module Plugin::OpenimgGtk
     def progress(pixbuf, partial: nil)
       return unless pixbuf
       context = nil
-      size_changed = false
       unless (@image_surface.width == pixbuf.width) && (@image_surface.height == pixbuf.height)
-        size_changed = true
         @image_surface = Cairo::ImageSurface.new(pixbuf.width, pixbuf.height)
         context = Cairo::Context.new(@image_surface)
         context.save do
@@ -125,7 +124,7 @@ module Plugin::OpenimgGtk
           context.paint
         end
       end
-      redraw(repaint: !partial || size_changed)
+      redraw
     end
 
     #
@@ -134,8 +133,7 @@ module Plugin::OpenimgGtk
 
     def w_wrap
       @w_wrap ||= ::Gtk::DrawingArea.new.tap do |w|
-        w.ssc(:size_allocate, &gen_wrap_size_allocate)
-        w.ssc(:draw, &gen_wrap_expose_event)
+        w.ssc(:draw, &gen_wrap_draw)
       end
     end
 
@@ -162,21 +160,10 @@ module Plugin::OpenimgGtk
       end
     end
 
-    def gen_wrap_expose_event
-      proc do |_widget|
-        redraw(repaint: true)
+    def gen_wrap_draw
+      proc do |widget, context|
+        render(widget, context)
         true
-      end
-    end
-
-    def gen_wrap_size_allocate
-      last_size = nil
-      proc do |widget|
-        if widget.window && last_size != widget.window.geometry[2, 2]
-          last_size = widget.window.geometry[2, 2]
-          redraw(repaint: true)
-        end
-        false
       end
     end
 
