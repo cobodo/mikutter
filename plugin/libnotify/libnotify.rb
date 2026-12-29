@@ -10,7 +10,7 @@ Plugin::create(:libnotify) do
       command = ['notify-send']
       if text.is_a? Diva::Model
         command << '--category=system'
-        text = text.description
+        text = text.respond_to?(:folded_description) ? text.folded_description : text.description
       end
       command << '-t' << '%d000' % UserConfig[:notify_expire_time]
       command << "-i" << icon_file_name

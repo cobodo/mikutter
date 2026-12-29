@@ -74,7 +74,7 @@ Plugin.create(:notify) do
   on_favorite do |_, by, to|
     if to.from_me?
       if UserConfig[:notify_favorited]
-        notify(by, _("fav by %{from_user} \"%{text}\"") % { from_user: by.idname, text: to.to_s })
+        notify(by, _("fav by %{from_user} \"%{text}\"") % { from_user: by.idname, text: to.folded_description })
       end
       notify_sound(UserConfig[:notify_sound_favorited])
     end
@@ -85,7 +85,7 @@ Plugin.create(:notify) do
     unless messages.empty?
       if UserConfig[:notify_retweeted]
         messages.each do |message|
-          notify(message.user, _('Share by %{from_user}: %{text}') % { from_user: message.user.idname, text: message.retweet_source.to_s })
+          notify(message.user, _('Share by %{from_user}: %{text}') % { from_user: message.user.idname, text: message.retweet_source.folded_description })
         end
       end
       notify_sound(UserConfig[:notify_sound_retweeted])
@@ -97,7 +97,7 @@ Plugin.create(:notify) do
     unless messages.empty?
       if UserConfig[:notify_quoted]
         messages.each do |message|
-          notify(message.user, _('%{from_user} に引用されました: %{text}') % { from_user: message.user.idname, text: message.to_s })
+          notify(message.user, _('%{from_user} に引用されました: %{text}') % { from_user: message.user.idname, text: message.folded_description })
         end
       end
       notify_sound(UserConfig[:notify_sound_quoted])

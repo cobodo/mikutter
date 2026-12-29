@@ -132,6 +132,14 @@ module Diva::Model::MessageMixin
     nil
   end
 
+  # 通知など、ユーザが開く操作をしていない場所に表示するための本文を返す。
+  # 本文を折りたたむ投稿なら折りたたんだ状態の、そうでなければ全文の文字列になる。
+  # ==== Return
+  # [String] 本文
+  def folded_description
+    folded_score&.map(&:description)&.join || description
+  end
+
   # quoting_messages と同じだが、Deferredを返す。
   def quoting_messages_d(force_retrieve=false)
     Delayer::Deferred.new { quoting_messages(force_retrieve) }

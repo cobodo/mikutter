@@ -204,7 +204,7 @@ Plugin.create :extract do
           &.each(&tl.method(:<<))
         if tab.popup?
           subscribe(:gui_timeline_add_messages, tl).select(&message_created_after_load_proc).each do |message|
-            Plugin.call(:popup_notify, message.user, message.description)
+            Plugin.call(:popup_notify, message.user, message.folded_description)
           end
         end
         if tab.sound&.yield_self { |sound_uri| FileTest.exist?(sound_uri.to_s) }
