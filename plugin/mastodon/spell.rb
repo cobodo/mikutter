@@ -61,7 +61,7 @@ Plugin.create(:mastodon) do
     }
   end
 
-  command(:mastodon_pin_message, name: _('ブックマークする'), visible: true, role: :timeline,
+  command(:mastodon_bookmark_message, name: _('ブックマークする'), visible: true, role: :timeline,
           condition: lambda { |opt|
             opt.messages.any? { |m| bookmark_message?(opt.world, m) }
           }) do |opt|
@@ -72,7 +72,7 @@ Plugin.create(:mastodon) do
     }
   end
 
-  command(:mastodon_unpin_message, name: _('ブックマークを解除する'), visible: true, role: :timeline,
+  command(:mastodon_unbookmark_message, name: _('ブックマークを解除する'), visible: true, role: :timeline,
           condition: lambda { |opt|
             opt.messages.any? { |m| unbookmark_message?(opt.world, m) }
           }) do |opt|
