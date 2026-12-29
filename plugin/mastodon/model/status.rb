@@ -210,7 +210,7 @@ module Plugin::Mastodon
           domain_name = m[1]
           id = m[2]
           Plugin::Mastodon::API.status(domain_name, id).next{ |resp|
-            Status.build(Plugin::Mastodon::Instance.load(domain_name), resp.value)
+            Status.json2status(domain_name, resp.value)
           }
         else
           Delayer::Deferred.new(true).tap{|d| d.fail(nil) }
@@ -456,9 +456,9 @@ module Plugin::Mastodon
       if force_retrieve
         resp = Plugin::Mastodon::API.call!(:get, domain, '/api/v1/statuses/' + id + '/context')
         return [self] unless resp
-        @around = [*Status.bulk_build(server, resp[:ancestors]),
+        @around = [*resp[:ancestors].map { |record| Status.json2status(domain, record) },
                    self,
-                   *Status.bulk_build(server, resp[:descendants])]
+                   *resp[:descendants].map { |record| Status.json2status(domain, record) }]
       else
         @around || [self]
       end
@@ -481,7 +481,7 @@ module Plugin::Mastodon
     private def ancestors_force
       resp = Plugin::Mastodon::API.call!(:get, domain, '/api/v1/statuses/' + id + '/context')
       if resp
-        [self, *Status.bulk_build(server, resp[:ancestors]).reverse]
+        [self, *resp[:ancestors].map { |record| Status.json2status(domain, record) }.reverse]
       else
         [self]
       end
@@ -523,7 +523,7 @@ module Plugin::Mastodon
         end
       end
       Plugin::Mastodon::API.status!(domain, in_reply_to_id)
-        &.yield_self { |r| Status.build(server, r.value) }
+        &.yield_self { |r| Status.json2status(domain, r.value) }
         &.tap { |parent| parent.add_child(self) }
     end
 
