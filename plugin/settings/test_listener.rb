@@ -2,9 +2,9 @@
 
 require 'test/unit'
 require 'rubygems'
-require 'mocha/setup'
+require 'mocha/test_unit'
 listener = File.expand_path File.join(__dir__, 'listener')
-require File.expand_path(__dir__ + '/../../utils')
+require File.expand_path(__dir__ + '/../../core/utils')
 require 'lib/test_unit_extensions'
 
 class Plugin; end
@@ -49,6 +49,7 @@ class TC_Listener < Test::Unit::TestCase
   end
 
   must "slash" do
+    UserConfig.stubs(:include?).with(:setting_test).returns(true)
     UserConfig.stubs(:[]).with(:setting_test).returns(HYDE).once
     UserConfig.stubs(:[]=).with(:setting_test, HYDE).returns(HYDE).once
     assert_equal(156, Plugin::Settings::Listener[:setting_test].get)

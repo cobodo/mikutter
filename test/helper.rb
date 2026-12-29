@@ -13,7 +13,7 @@ rescue Bundler::BundlerError => e
 end
 
 require 'test/unit'
-require 'mocha/setup'
+require 'mocha/test_unit'
 
 $LOAD_PATH.unshift(File.join(__dir__,'..','core'))
 $LOAD_PATH.unshift(__dir__)
