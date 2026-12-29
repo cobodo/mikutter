@@ -141,13 +141,32 @@ class Gtk::IntelligentTextview < Gtk::TextView
           start = pos.offset
           buffer.insert(pos, note.description)
           buffer.apply_tag(tagname, buffer.get_iter_at(offset: start), pos)
+          decoration_tags(note).each { |tag| buffer.apply_tag(tag, buffer.get_iter_at(offset: start), pos) }
         else
-          buffer.insert(pos, note.description, { tags: %w[shell] })
+          buffer.insert(pos, note.description, { tags: ['shell', *decoration_tags(note)] })
         end
       end
     end
     set_events(tag_shell)
     self
+  end
+
+  DECORATION_TAGS = {
+    'bold' => { 'weight' => Pango::Weight::BOLD },
+    'italic' => { 'style' => Pango::Style::ITALIC },
+    'underline' => { 'underline' => Pango::Underline::SINGLE },
+    'strike' => { 'strikethrough' => true },
+    'code' => { 'family' => 'Monospace' },
+  }.freeze
+
+  # _note_ のdecorationsに対応するTextTagの名前を返す。TextTagがなければ作る
+  def decoration_tags(note)
+    return [] unless note.respond_to?(:decorations)
+    (note.decorations.to_a & DECORATION_TAGS.keys).map do |decoration|
+      "decoration-#{decoration}".tap do |name|
+        buffer.create_tag(name, DECORATION_TAGS[decoration]) unless buffer.tag_table.lookup(name)
+      end
+    end
   end
 
   def set_events(tag_shell)

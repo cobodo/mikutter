@@ -30,6 +30,32 @@ end
 =end
 
 module Gdk::MarkupGenerator
+  QUOTE_ALPHA = 0xffff * 6 / 10
+
+  # _note_ のdecorationsに対応する装飾オブジェクトを、 _attr_list_ に加える
+  # ==== Args
+  # [attr_list] Pango::AttrList
+  # [note] Scoreの要素
+  # [start_index] 装飾を開始する位置（バイト）
+  # [end_index] 装飾を終了する位置（バイト）
+  def self.insert_decorations(attr_list, note, start_index, end_index)
+    return unless note.respond_to?(:decorations)
+    note.decorations.to_a.each do |decoration|
+      attr = case decoration
+             when 'bold' then Pango::AttrWeight.new(Pango::Weight::BOLD)
+             when 'italic' then Pango::AttrStyle.new(Pango::Style::ITALIC)
+             when 'underline' then Pango::AttrUnderline.new(Pango::Underline::SINGLE)
+             when 'strike' then Pango::AttrStrikethrough.new(true)
+             when 'code' then Pango::AttrFamily.new('Monospace')
+             when 'quote' then Pango::AttrForegroundAlpha.new(QUOTE_ALPHA)
+             end
+      next unless attr
+      attr.start_index = start_index
+      attr.end_index = end_index
+      attr_list.insert(attr)
+    end
+  end
+
   # 表示する際に本文に適用すべき装飾オブジェクトを作成する
   # ==== Return
   # Pango::AttrList 本文に適用する装飾
@@ -56,6 +82,7 @@ module Gdk::MarkupGenerator
         underline.end_index = end_index
         attr_list.insert(underline)
       end
+      Gdk::MarkupGenerator.insert_decorations(attr_list, note, start_index, end_index)
       end_index
     }
     attr_list

@@ -2,6 +2,7 @@
 
 require 'gtk3'
 require 'cairo'
+require 'mui/cairo_markup_generator'
 
 =begin rdoc
 ナウい引用っぽく _Cairo::MiraclePainter_ のSubPartsとして別の _Message_ を表示するSubPartsを作るときの基底クラス。
@@ -508,6 +509,7 @@ class Gdk::SubPartsMessageBase < Gdk::SubParts
         shape.end_index = end_index
         attr_list.insert(shape)
       end
+      Gdk::MarkupGenerator.insert_decorations(attr_list, note, start_index, end_index)
       end_index
     }
     attr_list

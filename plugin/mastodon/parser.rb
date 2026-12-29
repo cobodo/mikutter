@@ -1,39 +1,24 @@
-require 'cgi' # unescapeHTML
+require_relative 'html'
 
 module Plugin::Mastodon::Parser
-  def self.dehtmlize(html)
-    result = html
-      .gsub(%r!</p><p(?: [^>]*)?>!) { "\n\n" }
-      .gsub(%r!<span class="ellipsis">([^<]*)</span>!) {|s| $1 + "..." }
-      .gsub(%r!^<p(?: [^>]*)?>|</p>|<span class="invisible">[^<]*</span>|</?span[^>]*>!, '')
-      .gsub(/<br[^>]*>|<p(?: [^>]*)?>/) { "\n" }
-      .gsub(/&apos;/) { "'" }
-    result
-  end
-
   # 引用に対応していないクライアントのためにサーバが本文に付ける、引用元へのリンクを取り除く
   def self.strip_quote_inline(html)
     html.gsub(%r!<p class="quote-inline">.*?</p>!m, '')
   end
 
   def self.dictate_score(html, mentions: [], emojis: [], media_attachments: [], poll: nil)
-    desc = dehtmlize(html)
-
     score = []
-
-    pos = 0
-    anchor_re = %r|<a(?<attr1>[^>]*) href="(?<url>[^"]*)"(?<attr2>[^>]*)>(?<text>[^<]*)</a>|
     appeared_urls = Set.new
 
-    while m = anchor_re.match(desc, pos)
-      anchor_begin = m.begin(0)
-      anchor_end = m.end(0)
-      if pos < anchor_begin
-        score << Plugin::Score::TextNote.new(description: CGI.unescapeHTML(desc[pos...anchor_begin]))
+    Plugin::Mastodon::HTML.parse(html).each do |segment|
+      unless segment.link
+        score << Plugin::Score::TextNote.new(description: segment.text, decorations: segment.decorations)
+        next
       end
-      url = Diva::URI.new(CGI.unescapeHTML(m["url"]))
-      if m["text"][0] == '#' || (score.last.to_s[-1] == '#')
-        score << Plugin::Mastodon::Tag.new(name: CGI.unescapeHTML(m["text"]).sub(/\A#/, ''))
+
+      url = Diva::URI.new(segment.link['href'])
+      if segment.text[0] == '#' || (score.last.to_s[-1] == '#')
+        score << Plugin::Mastodon::Tag.new(name: segment.text.sub(/\A#/, ''))
       else
         account = nil
         if mentions.any? { |mention| mention.url == url }
@@ -44,32 +29,18 @@ module Plugin::Mastodon::Parser
         if account
           score << account
         else
-          link_hash = {
-            description: CGI.unescapeHTML(m["text"]),
-            uri: url,
-            mastodon_link_attr: Hash.new,
-          }
-          attrs = m["attr1"] + m["attr2"]
-          attr_pos = 0
-          attr_re = %r| (?<name>[^=]+)="(?<value>[^"]*)"|
-          while m2 = attr_re.match(attrs, attr_pos)
-            attr_name = m2["name"].to_sym
-            attr_value = m2["value"]
-            if [:class, :rel].include? attr_name
-              link_hash[:mastodon_link_attr][attr_name] = attr_value.split(' ')
-            else
-              link_hash[:mastodon_link_attr][attr_name] = attr_value
-            end
-            attr_pos = m2.end(0)
+          attrs = segment.link.except('href').to_h do |name, value|
+            [name.to_sym, %w[class rel].include?(name) ? value.split(' ') : value]
           end
-          score << Plugin::Score::HyperLinkNote.new(link_hash)
+          score << Plugin::Score::HyperLinkNote.new(
+            description: segment.text,
+            uri: url,
+            decorations: segment.decorations,
+            mastodon_link_attr: attrs
+          )
         end
       end
       appeared_urls << url
-      pos = anchor_end
-    end
-    if pos < desc.size
-      score << Plugin::Score::TextNote.new(description: CGI.unescapeHTML(desc[pos...desc.size]))
     end
 
     # 添付ファイル用のwork around
@@ -104,7 +75,7 @@ module Plugin::Mastodon::Parser
         [note]
       else
         emoji_score = Enumerator.new{|y|
-          dictate_emoji(note.description, emojis, y)
+          dictate_emoji(note.description, emojis, y, decorations: note.decorations)
         }.first.to_a
         if emoji_score.size > 0
           emoji_score
@@ -123,7 +94,7 @@ module Plugin::Mastodon::Parser
   end
 
   # 与えられたテキスト断片に対し、emojisでEmojiを置換するscoreを返します。
-  def self.dictate_emoji(text, emojis, yielder)
+  def self.dictate_emoji(text, emojis, yielder, decorations: nil)
     score = emojis.inject(Array(text)){ |fragments, emoji|
       shortcode = ":#{emoji.shortcode}:"
       fragments.flat_map{|fragment|
@@ -143,7 +114,7 @@ module Plugin::Mastodon::Parser
       }
     }.map{|chunk|
       if chunk.is_a?(String)
-        Plugin::Score::TextNote.new(description: chunk)
+        Plugin::Score::TextNote.new(description: chunk, decorations:)
       else
         chunk
       end

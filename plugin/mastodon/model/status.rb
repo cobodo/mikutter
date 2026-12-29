@@ -315,7 +315,8 @@ module Plugin::Mastodon
       # 引用元を表示できない場合も、リンクを残すとそこから引用元が展開されてしまうので取り除く
       content = Plugin::Mastodon::Parser.strip_quote_inline(content) if quoting? || quote_unavailable_reason
       unless spoiler_text.empty?
-        content = spoiler_text + "<br>----<br>" + content
+        # spoiler_textはHTMLではない
+        content = CGI.escapeHTML(spoiler_text) + "<br>----<br>" + content
       end
       @description, @score = Plugin::Mastodon::Parser.dictate_score(content, mentions: mentions, emojis: emojis, media_attachments: media_attachments, poll: poll)
       if quote_unavailable_reason
