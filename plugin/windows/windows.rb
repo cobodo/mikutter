@@ -5,6 +5,7 @@ Plugin.create(:windows) do
 
   require_relative 'notification'
   require_relative 'shell'
+  require_relative 'sound'
 
   UserConfig[:windows_notification] = true if UserConfig[:windows_notification].nil?
 
@@ -72,6 +73,12 @@ Plugin.create(:windows) do
         path
       end
     end
+  end
+
+  # 再生方法が設定されていなければ先頭のものが使われるので、defsoundを使わずに先頭へ加える
+  filter_sound_servers do |servers|
+    play = ->(filename) { Plugin::Windows::Sound.play(filename) if FileTest.exist?(filename) }
+    [[::Sound.new(slug: :windows, name: 'Windows', play:), *servers]]
   end
 
   # ドライブレターを含むfileスキームのURIを、Windowsのファイルパスにする。
