@@ -341,6 +341,7 @@ module Plugin::Mastodon
       reblogs_count = new_hash[:reblogs_count]
       favourites_count = new_hash[:favourites_count]
       pinned = new_hash[:pinned]
+      self[:quote_approval] = new_hash[:quote_approval] if new_hash[:quote_approval]
       merge_quote(new_hash)
       self
     end
@@ -359,6 +360,24 @@ module Plugin::Mastodon
 
     def actual_status
       reblog || self
+    end
+
+    # _world_ で、この投稿を引用できる可能性があるかどうかを、手元の情報だけで即座に返す。
+    # 真を返しても、サーバに問い合わせると引用できないことがある。 World#quotable_status_id を参照。
+    # ==== Args
+    # [world] 引用するWorld
+    # ==== Return
+    # [true] 引用できる可能性がある
+    # [false] 確実に引用できない
+    def quotable?(world)
+      status = actual_status
+      return false if status.visibility == 'direct'
+      return true if status.from_me?(world)
+      approval = status[:quote_approval]
+      return true unless approval
+      # current_userは、認証せずに取得した投稿や他のアカウントで取得した投稿では、
+      # _world_ が引用できる場合でもdeniedになるので、許可されている範囲だけで判断する
+      [*approval[:automatic], *approval[:manual]].any?
     end
 
     def icon

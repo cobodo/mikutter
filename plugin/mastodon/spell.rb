@@ -162,7 +162,7 @@ Plugin.create(:mastodon) do
           icon: Skin[:quote],
           condition: ->(opt) {
             m = opt.messages.first
-            opt.messages.size == 1 && m.is_a?(Plugin::Mastodon::Status) && m.actual_status.visibility != 'direct' && mastodon?(opt.world)
+            opt.messages.size == 1 && m.is_a?(Plugin::Mastodon::Status) && mastodon?(opt.world) && m.quotable?(opt.world)
           }) do |opt|
     status = opt.messages.first.actual_status
     opt.world.quotable_status_id(status).next{
