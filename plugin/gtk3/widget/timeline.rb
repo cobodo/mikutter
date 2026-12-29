@@ -206,6 +206,7 @@ module Plugin::Gtk3
       focused = old.focus?
       bulk_remove([old.model])
       add_row(message).tap do |row|
+        row.unfolded = old.unfolded
         @listbox.select_row(row) if selected
         if focused
           # まだ配置されていない行にフォーカスすると先頭までスクロールしてしまうので、元の位置に戻す

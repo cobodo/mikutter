@@ -71,6 +71,7 @@ Plugin.create :mastodon_setting do
       boolean _('botアカウントにアイコンを表示する'), :mastodon_show_subparts_bot
       boolean _('ピン留めトゥートにアイコンを表示する'), :mastodon_show_subparts_pin
       boolean _('トゥートに公開範囲を表示する'), :mastodon_show_subparts_visibility
+      boolean(_('CWが設定されたトゥートを最初から開いておく'), :mastodon_expand_spoiler).tooltip(_('既に表示されているトゥートには、再起動するまで反映されません'))
     end
 
     settings _('接続') do

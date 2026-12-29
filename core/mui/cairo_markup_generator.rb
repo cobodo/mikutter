@@ -3,6 +3,7 @@
 
 require 'gtk3'
 require 'lib/diva_hacks'
+require 'mui/cairo_ruby_shape'
 
 module Pango
   ESCAPE_RULE = {'&' => '&amp;' ,'>' => '&gt;', '<' => '&lt;'}.freeze
@@ -31,6 +32,66 @@ end
 
 module Gdk::MarkupGenerator
   QUOTE_ALPHA = 0xffff * 6 / 10
+  PLACEHOLDER = '.' # 図形として描画するNoteの代わりに、Pango::Layoutへ渡す文字
+
+  # _note_ を、文字列ではなく図形（絵文字やルビ）として描画するなら真を返す。
+  # この場合、Pango::Layout上ではPLACEHOLDERの1文字に置き換えられる
+  def self.shape?(note)
+    note.respond_to?(:inline_photo) && UserConfig[:miraclepainter_expand_custom_emoji] || note.respond_to?(:annotation)
+  end
+
+  # _note_ のために、Pango::Layoutへ渡す文字列
+  def self.text_of(note)
+    shape?(note) ? PLACEHOLDER : note.description
+  end
+
+  # Pango::Layoutの中で、 _score_ の _index_ 文字目にあたるNoteを返す
+  def self.note_at(score, index)
+    score.find do |note|
+      index -= text_of(note).size
+      index < 0
+    end
+  end
+
+  # 図形として描画するNoteのための領域を、 _attr_list_ に加える
+  # ==== Args
+  # [attr_list] Pango::AttrList
+  # [note] Scoreの要素
+  # [index] PLACEHOLDERの位置（バイト）
+  # [emoji_rect] 絵文字の領域(Pango::Rectangle)
+  # [font] ルビの親文字のフォント(Pango::FontDescription)
+  # [max_width] ルビの最大の幅（Pango単位）
+  def self.insert_shape(attr_list, note, index, emoji_rect:, font:, max_width:)
+    if note.respond_to?(:annotation)
+      data = Gdk::RubyShape.of(note, font)
+      rect = data.rectangle(max_width)
+    else
+      data = note.inline_photo
+      rect = emoji_rect
+    end
+    shape = Pango::AttrShape.new(rect, rect, data)
+    shape.start_index = index
+    shape.end_index = index + PLACEHOLDER.bytesize
+    attr_list.insert(shape)
+  end
+
+  # insert_shape で確保した領域に、図形を描画する。Pango::Context#set_shape_renderer のブロックから呼ぶこと。
+  # ブロックは、画像の読み込みが終わって再描画が必要になったときに呼ばれる
+  def self.render_shape(context, shape, &redraw)
+    return unless shape.data
+    rect = shape.logical_rect
+    width = rect.width / Pango::SCALE
+    height = rect.height / Pango::SCALE
+    x, baseline = context.current_point
+    context.translate(x.round, (baseline + rect.y.fdiv(Pango::SCALE)).round)
+    if shape.data.is_a?(Gdk::RubyShape)
+      shape.data.render(context, width)
+    else
+      context.set_source_pixbuf(shape.data.load_pixbuf(width:, height:, &redraw))
+      context.rectangle(0, 0, width, height)
+      context.fill
+    end
+  end
 
   # _note_ のdecorationsに対応する装飾オブジェクトを、 _attr_list_ に加える
   # ==== Args
@@ -59,7 +120,7 @@ module Gdk::MarkupGenerator
   # 表示する際に本文に適用すべき装飾オブジェクトを作成する
   # ==== Return
   # Pango::AttrList 本文に適用する装飾
-  def description_attr_list(attr_list=Pango::AttrList.new, emoji_height: 24, pango_context: nil)
+  def description_attr_list(attr_list=Pango::AttrList.new, emoji_height: 24, pango_context: nil, max_width: -1)
     descent = 0
     if pango_context
       metrics = pango_context.get_metrics(pango_context.font_description, pango_context.language)
@@ -68,14 +129,12 @@ module Gdk::MarkupGenerator
     height = emoji_height * Pango::SCALE
     y = -height + descent
     score.inject(0){|start_index, note|
-      end_index = start_index + note.description.bytesize
-      if UserConfig[:miraclepainter_expand_custom_emoji] && note.respond_to?(:inline_photo)
-        end_index += -note.description.bytesize + 1
-        rect = Pango::Rectangle.new(0, y, height, height)
-        shape = Pango::AttrShape.new(rect, rect, note.inline_photo)
-        shape.start_index = start_index
-        shape.end_index = end_index
-        attr_list.insert(shape)
+      end_index = start_index + Gdk::MarkupGenerator.text_of(note).bytesize
+      if Gdk::MarkupGenerator.shape?(note)
+        Gdk::MarkupGenerator.insert_shape(
+          attr_list, note, start_index,
+          emoji_rect: Pango::Rectangle.new(0, y, height, height), font: pango_context&.font_description, max_width:
+        )
       elsif clickable?(note)
         underline = Pango::AttrUnderline.new(Pango::Underline::SINGLE)
         underline.start_index = start_index
@@ -104,13 +163,7 @@ module Gdk::MarkupGenerator
 
   private def _plain_description
     @_plain_description ||= Hash.new do |h, expand_emoji|
-      h[expand_emoji] = score.map{|note|
-        if expand_emoji && note.respond_to?(:inline_photo)
-          '.'
-        else
-          note.description
-        end
-      }.to_a.join
+      h[expand_emoji] = score.map(&Gdk::MarkupGenerator.method(:text_of)).to_a.join
     end
   end
 

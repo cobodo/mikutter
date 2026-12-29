@@ -11,6 +11,13 @@ module Plugin::Mastodon::Parser
     appeared_urls = Set.new
 
     Plugin::Mastodon::HTML.parse(html).each do |segment|
+      # カスタム絵文字を含む場合は、絵文字の表示を優先してルビにしない
+      if segment.ruby && emojis.none? { |emoji| segment.text.include?(":#{emoji.shortcode}:") }
+        base, annotation = segment.ruby
+        score << Plugin::Score::RubyNote.new(base:, annotation:, decorations: segment.decorations)
+        next
+      end
+
       unless segment.link
         score << Plugin::Score::TextNote.new(description: segment.text, decorations: segment.decorations)
         next

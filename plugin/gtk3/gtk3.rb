@@ -523,23 +523,17 @@ Plugin.create :gtk3 do
     next [i_timeline, message, text] unless record
     range = record.textselector_range
     next [i_timeline, message, text] unless range
-    if UserConfig[:miraclepainter_expand_custom_emoji]
-      adjust = score_of(message).each_with_object(Hash.new(0)) do |note, state|
-        if note.respond_to?(:inline_photo)
-          # 1 -> cairo_markup_generatorで便宜上置換された、絵文字の文字長
-          if range.include?(state[:index])
-            state[:end] += note.description.size - 1
-          elsif state[:index] < range.begin
-            state[:begin] += note.description.size - 1
-          end
-          state[:index] += 1
-        else
-          state[:index] += note.description.size
-        end
-      end
-      range = Range.new(range.begin + adjust[:begin], range.end + adjust[:begin] + adjust[:end], true)
+    index = 0
+    selected = record.score.map do |note|
+      displayed = Gdk::MarkupGenerator.text_of(note)
+      first = (range.begin - index).clamp(0, displayed.size)
+      last = (range.end - index).clamp(0, displayed.size)
+      index += displayed.size
+      next '' if first == last
+      # 絵文字やルビは1文字の図形として表示されているので、選択されていれば全体を含める
+      Gdk::MarkupGenerator.shape?(note) ? note.description : displayed[first...last]
     end
-    [i_timeline, message, score_of(message).map(&:description).join[range]]
+    [i_timeline, message, selected.join]
   end
 
   filter_gui_destroyed do |i_widget|

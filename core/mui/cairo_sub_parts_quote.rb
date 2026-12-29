@@ -8,8 +8,9 @@ class Gdk::SubPartsQuote < Gdk::SubPartsMessageBase
 
   register
 
+  # 本文が折りたたまれている間は、引用も隠す
   def messages
-    @messages end
+    helper.folded? ? [] : @messages end
 
   def on_click(e, message)
     case e.button
@@ -31,7 +32,7 @@ class Gdk::SubPartsQuote < Gdk::SubPartsMessageBase
         render_messages
       }.terminate('引用の描画中にエラーが発生しました')
     end
-    promise_list = helper.score.select{ |note|
+    promise_list = Plugin[:gtk3].score_of(helper.message).select{ |note|
       note.respond_to?(:reference)
     }.map{ |note|
       note.reference&.uri || note.uri

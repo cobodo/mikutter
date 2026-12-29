@@ -10,6 +10,7 @@ require 'mui/cairo_sub_parts_quote'
 require 'mui/cairo_markup_generator'
 require 'mui/cairo_special_edge'
 require 'mui/gtk_photo_pixbuf'
+require_relative '../model/fold_toggle_note'
 
 # Diva::Modelを表示するためのGtk::ListBoxRow。
 # 名前は言いたかっただけ。クラス名まで全てはつね色に染めて♪
@@ -79,7 +80,28 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
 
   # :nodoc:
   def score
-    @score ||= Plugin[:gtk3].score_of(model)
+    @score ||= if folded?
+                 [*model.folded_score, *fold_toggle(Plugin[:gtk3]._('続きを読む'))]
+               elsif model.folded_score
+                 [*Plugin[:gtk3].score_of(model), *fold_toggle(Plugin[:gtk3]._('閉じる'))]
+               else
+                 Plugin[:gtk3].score_of(model)
+               end
+  end
+
+  # 本文の一部だけを表示しているなら真を返す
+  def folded?
+    !unfolded && !!model.folded_score
+  end
+
+  # ユーザの操作によって本文が開かれているなら真
+  attr_reader :unfolded
+
+  def unfolded=(value)
+    @unfolded = value
+    @score = @_plain_description = @main_message_height = nil
+    textselector_unselect
+    queue_resize
   end
 
   def initialize(model)
@@ -243,16 +265,12 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
       unless textselector_range
         index = main_pos_to_index(event.x, event.y)
         if index
-          clicked_note = score.find do |note|
-            index -= if UserConfig[:miraclepainter_expand_custom_emoji] && note.respond_to?(:inline_photo)
-                       # 1 -> 置換された絵文字の文字長
-                       1
-                     else
-                       note.description.size
-                     end
-            index < 0
+          clicked_note = Gdk::MarkupGenerator.note_at(score, index)
+          if clicked_note.is_a?(Plugin::Gtk3::FoldToggleNote)
+            self.unfolded = !unfolded
+          elsif clickable?(clicked_note)
+            Plugin.call(:open, clicked_note)
           end
-          Plugin.call(:open, clicked_note) if clickable?(clicked_note)
         end
       end
     end
@@ -427,6 +445,14 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
 
   private
 
+  def fold_toggle(label)
+    [Plugin::Score::TextNote.new(description: "\n"), Plugin::Gtk3::FoldToggleNote.new(description: "[#{label}]")]
+  end
+
+  def clickable?(note)
+    note.is_a?(Plugin::Gtk3::FoldToggleNote) || super
+  end
+
   def content_of(model)
     [model.description, model.quoting_messages.map { |quoted| quoted.uri.to_s }]
   end
@@ -478,27 +504,14 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
     layout.text = plain_description
     layout.width = main_text_rect.width * Pango::SCALE
     layout.attributes = textselector_attr_list(
-      description_attr_list(emoji_height: layout.context.font_description.forecast_font_size, pango_context: layout.context)
+      description_attr_list(emoji_height: layout.context.font_description.forecast_font_size, pango_context: layout.context, max_width: layout.width)
     )
     layout.wrap = Pango::WrapMode::CHAR
     if context
       context.set_source_rgb(*htmlcolor2gdk(Plugin.filtering(:message_font_color, message, nil).last || BLACK))
 
       layout.context&.set_shape_renderer do |c, shape, _|
-        photo = shape.data
-        next layout unless photo
-        draw_area = layout.index_to_pos(shape.start_index)
-        width = draw_area.width / Pango::SCALE
-        height = draw_area.height / Pango::SCALE
-        pixbuf = photo.load_pixbuf(width:, height:) do
-          queue_draw
-        end
-        x = draw_area.x / Pango::SCALE
-        y = draw_area.y / Pango::SCALE
-        c.translate(x, y)
-        c.set_source_pixbuf(pixbuf)
-        c.rectangle(0, 0, width, height)
-        c.fill
+        Gdk::MarkupGenerator.render_shape(c, shape) { queue_draw }
       end
       @main_message_height = layout.pixel_size[1]
     end
@@ -697,15 +710,7 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
   def cursor_name_of(x, y)
     index = main_pos_to_index(x, y)
     if index # the cursor is placed on text
-      pointed_note = score.find do |note|
-        index -= if UserConfig[:miraclepainter_expand_custom_emoji] && note.respond_to?(:inline_photo)
-                   # 1 -> 置換された絵文字の文字長
-                   1
-                 else
-                   note.description.size
-                 end
-        index < 0
-      end
+      pointed_note = Gdk::MarkupGenerator.note_at(score, index)
       if clickable?(pointed_note)
         # the cursor is placed on link
         'hand2'

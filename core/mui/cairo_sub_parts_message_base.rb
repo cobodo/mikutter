@@ -27,8 +27,11 @@ class Gdk::SubPartsMessageBase < Gdk::SubParts
     [] end
 
   # :nodoc:
+  # 折りたたまれる投稿は、折りたたんだ状態で表示する
   memoize def score(message)
-    Plugin[:gtk3].score_of(message)
+    folded = message.folded_score if message.respond_to?(:folded_score)
+    return Plugin[:gtk3].score_of(message) unless folded
+    [*folded, Plugin::Score::TextNote.new(description: "\n[#{Plugin[:gtk3]._('続きを読む')}]")]
   end
 
   # ヘッダの左の、Screen name、名前が表示されている場所に表示するテキスト。
@@ -369,26 +372,13 @@ class Gdk::SubPartsMessageBase < Gdk::SubParts
       layout.attributes = description_attr_list(
         message,
         emoji_height: layout.context.font_description.forecast_font_size,
-        pango_context: layout.context
+        pango_context: layout.context,
+        max_width: layout.width
       )
       layout.wrap = Pango::WrapMode::CHAR
       layout.text = plain_description(message)
       layout.context.set_shape_renderer do |c, shape, _|
-        photo = shape.data
-        if photo
-          draw_area = layout.index_to_pos(shape.start_index)
-          width = draw_area.width / Pango::SCALE
-          height = draw_area.height / Pango::SCALE
-          pixbuf = photo.load_pixbuf(width: width, height: height) do
-            helper.queue_resize
-          end
-          x = draw_area.x / Pango::SCALE
-          y = draw_area.y / Pango::SCALE
-          c.translate(x, y)
-          c.set_source_pixbuf(pixbuf)
-          c.rectangle(0, 0, width, height)
-          c.fill
-        end
+        Gdk::MarkupGenerator.render_shape(c, shape) { helper.queue_resize }
       end
     end
   end
@@ -491,7 +481,7 @@ class Gdk::SubPartsMessageBase < Gdk::SubParts
   # 表示する際に本文に適用すべき装飾オブジェクトを作成する
   # ==== Return
   # Pango::AttrList 本文に適用する装飾
-  def description_attr_list(message, attr_list: Pango::AttrList.new, emoji_height: 24, pango_context: nil)
+  def description_attr_list(message, attr_list: Pango::AttrList.new, emoji_height: 24, pango_context: nil, max_width: -1)
     descent = 0
     if pango_context
       metrics = pango_context.get_metrics(pango_context.font_description, pango_context.language)
@@ -500,14 +490,12 @@ class Gdk::SubPartsMessageBase < Gdk::SubParts
     height = emoji_height * Pango::SCALE
     y = -height + descent
     score(message).inject(0){|start_index, note|
-      end_index = start_index + note.description.bytesize
-      if UserConfig[:miraclepainter_expand_custom_emoji] && note.respond_to?(:inline_photo)
-        end_index += -note.description.bytesize + 1
-        rect = Pango::Rectangle.new(0, y, height, height)
-        shape = Pango::AttrShape.new(rect, rect, note.inline_photo)
-        shape.start_index = start_index
-        shape.end_index = end_index
-        attr_list.insert(shape)
+      end_index = start_index + Gdk::MarkupGenerator.text_of(note).bytesize
+      if Gdk::MarkupGenerator.shape?(note)
+        Gdk::MarkupGenerator.insert_shape(
+          attr_list, note, start_index,
+          emoji_rect: Pango::Rectangle.new(0, y, height, height), font: pango_context&.font_description, max_width:
+        )
       end
       Gdk::MarkupGenerator.insert_decorations(attr_list, note, start_index, end_index)
       end_index
@@ -523,14 +511,8 @@ class Gdk::SubPartsMessageBase < Gdk::SubParts
 
   private memoize def _plain_description
     Hash.new do |h, k|
-      message, expand_emoji = k
-      h[k] = score(message).map{|note|
-        if expand_emoji && note.respond_to?(:inline_photo)
-          '.'
-        else
-          note.description
-        end
-      }.to_a.join
+      message, = k
+      h[k] = score(message).map(&Gdk::MarkupGenerator.method(:text_of)).to_a.join
     end
   end
 end

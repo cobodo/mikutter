@@ -10,7 +10,8 @@ module Plugin::Mastodon
     # [text] 文字列（文字参照は展開済み）
     # [decorations] 適用する装飾の配列。種類は Plugin::Score::TextNote を参照
     # [link] リンクならaタグの属性、そうでなければnil
-    Segment = Struct.new(:text, :decorations, :link)
+    # [ruby] ルビ付きの文字列なら [親文字, ルビ] 、そうでなければnil。textは「親文字（ルビ）」になっている
+    Segment = Struct.new(:text, :decorations, :link, :ruby)
 
     TOKEN = %r{<!--.*?-->|<(?<close>/)?(?<name>[a-z][a-z0-9]*)(?<attrs>(?:[^>"']|"[^"]*"|'[^']*')*)>}mi
     ATTRIBUTE = /([^\s=\/"']+)\s*=\s*(?:"([^"]*)"|'([^']*)')/
@@ -28,6 +29,10 @@ module Plugin::Mastodon
     BLOCKS = %w[p pre blockquote ul ol h1 h2 h3 h4 h5 h6].freeze
     INDENT = '  '
 
+    # ルビ付きの文字列は途中で改行できないので、これより長い場合は「親文字（ルビ）」という普通の文字列にする
+    MAX_RUBY_BASE = 16
+    MAX_RUBY_ANNOTATION = 32
+
     Element = Struct.new(:name, :decoration, :hidden, :ellipsis, :link, :ordered, :number, :step)
 
     # ==== Args
@@ -44,6 +49,7 @@ module Plugin::Mastodon
       @breaks = 0           # 次に文字を出力するまでに必要な改行の数
       @trailing_breaks = 0  # 出力の末尾にある改行の数
       @line_start = true
+      @ruby = nil           # rubyタグの中なら [親文字, ルビ] 。rtタグが始まるまで、ルビはnil
       @marker = nil         # 次の行頭に付ける、リストの記号
     end
 
@@ -59,6 +65,7 @@ module Plugin::Mastodon
         pos = m.end(0)
       end
       text(html[pos..])
+      flush_ruby
       @segments
     end
 
@@ -80,10 +87,13 @@ module Plugin::Mastodon
         element.ellipsis = classes.include?('ellipsis')
       when 'rp'
         element.hidden = true
+      when 'ruby'
+        @ruby = [+'', nil] unless current_link
       when 'rt'
-        write('（')
+        @ruby ? @ruby[1] = +'' : write('（')
       when 'a'
         element.link = attrs if attrs['href']
+        flush_ruby
       when 'ol'
         element.ordered = true
         element.step = attrs.key?('reversed') ? -1 : 1
@@ -99,7 +109,12 @@ module Plugin::Mastodon
       index = @stack.rindex { |element| element.name == name }
       return unless index
       write('...') if @stack[index].ellipsis
-      write('）') if name == 'rt'
+      if %w[ruby rt].include?(name)
+        in_ruby = @ruby
+        flush_ruby
+        @ruby = [+'', nil] if in_ruby && name == 'rt' # 親文字とルビの組は、続けて書ける
+        write('）') if !in_ruby && name == 'rt'
+      end
       @stack.slice!(index..)
       @marker = nil if name == 'li'
       require_block_margin(name)
@@ -128,6 +143,7 @@ module Plugin::Mastodon
 
     def line_break
       return if hidden?
+      flush_ruby
       flush_breaks
       append("\n", nil)
     end
@@ -149,14 +165,33 @@ module Plugin::Mastodon
 
     def write(string)
       return if string.empty? || hidden?
+      return @ruby.compact.last << string if @ruby
       flush_breaks
-      link = @stack.reverse_each.find(&:link)&.link
+      link = current_link
       string.each_line do |line|
         append(line_prefix, nil) if @line_start && line != "\n"
         append(line, link)
       end
     end
 
+    # rubyタグの中で溜めていた文字列を出力する
+    def flush_ruby
+      return unless @ruby
+      (base, annotation), @ruby = @ruby.map { |s| s&.strip }, nil
+      return write(base) if annotation.to_s.empty?
+      text = "#{base}（#{annotation}）"
+      if base.size.between?(1, MAX_RUBY_BASE) && annotation.size <= MAX_RUBY_ANNOTATION && !text.include?("\n")
+        flush_breaks
+        append(line_prefix, nil) if @line_start
+        append(text, nil, [base, annotation])
+      else
+        write(text)
+      end
+    end
+
+    def current_link
+      @stack.reverse_each.find(&:link)&.link
+    end
     # 引用やリストの中で、行頭に付ける文字列
     def line_prefix
       quote = '> ' * @stack.count { |element| element.name == 'blockquote' }
@@ -166,14 +201,14 @@ module Plugin::Mastodon
       quote + indent
     end
 
-    def append(string, link)
+    def append(string, link, ruby = nil)
       return if string.empty?
       last = @segments.last
       decorations = @stack.filter_map(&:decoration).uniq.sort
-      if last && (link ? last.link.equal?(link) : !last.link && last.decorations == decorations)
+      if last && !ruby && !last.ruby && (link ? last.link.equal?(link) : !last.link && last.decorations == decorations)
         last.text += string
       else
-        @segments << Segment.new(string, decorations, link)
+        @segments << Segment.new(string, decorations, link, ruby)
       end
       breaks = string[/\n*\z/].size
       @trailing_breaks = breaks == string.size ? @trailing_breaks + breaks : breaks

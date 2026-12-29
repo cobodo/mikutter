@@ -303,6 +303,12 @@ module Plugin::Mastodon
       Plugin.call(:mastodon_appear_toots, [self])
     end
 
+    # CWが設定されていれば、その警告文だけを表示する
+    def folded_score
+      return if UserConfig[:mastodon_expand_spoiler] || actual_status.spoiler_text.to_s.empty?
+      @folded_score ||= Plugin::Mastodon::Parser.dictate_score(CGI.escapeHTML(actual_status.spoiler_text), emojis: actual_status.emojis).last
+    end
+
     # Mentionのacctにドメイン付加
     private def regularize_mentions(domain_name, mentions)
       mentions&.each do |mention|
@@ -311,6 +317,7 @@ module Plugin::Mastodon
     end
 
     private def update_score
+      @folded_score = nil
       content = actual_status.content
       # 引用元を表示できない場合も、リンクを残すとそこから引用元が展開されてしまうので取り除く
       content = Plugin::Mastodon::Parser.strip_quote_inline(content) if quoting? || quote_unavailable_reason

@@ -124,6 +124,14 @@ module Diva::Model::MessageMixin
     []
   end
 
+  # 閲覧する前に警告が必要な投稿など、本文を折りたたんで表示する場合に、折りたたんだ状態のScoreを返す。
+  # ==== Return
+  # [Array<Diva::Model>] 折りたたんだ状態のScore
+  # [nil] 折りたたまずに、全て表示する
+  def folded_score
+    nil
+  end
+
   # quoting_messages と同じだが、Deferredを返す。
   def quoting_messages_d(force_retrieve=false)
     Delayer::Deferred.new { quoting_messages(force_retrieve) }
