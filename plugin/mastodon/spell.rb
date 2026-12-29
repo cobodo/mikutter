@@ -168,7 +168,12 @@ Plugin.create(:mastodon) do
     opt.world.quotable_status_id(status).next{
       opt.widget.create_postbox(quote: status)
     }.trap{ |err|
-      Delayer::Deferred.fail(Plugin::Mastodon::API.error_message(err))
+      reason = Plugin::Mastodon::API.error_message(err)
+      dialog(_('引用して投稿')) do
+        label _('この投稿は引用できません')
+        label reason
+      end
+      Delayer::Deferred.fail(reason)
     }.terminate(_('この投稿は引用できません'))
   end
 

@@ -116,7 +116,12 @@ module Plugin::Mastodon
         when nil
           Delayer::Deferred.fail(Plugin[:mastodon]._('%{domain}は引用に対応していません') % {domain: domain})
         else
-          Delayer::Deferred.fail(Plugin[:mastodon]._('投稿者が引用を許可していません'))
+          policy = resp[:quote_approval].values_at(:automatic, :manual).compact.flatten
+          if policy.include?('followers')
+            Delayer::Deferred.fail(Plugin[:mastodon]._('投稿者は、フォロワーにだけ引用を許可しています'))
+          else
+            Delayer::Deferred.fail(Plugin[:mastodon]._('投稿者が引用を許可していないか、投稿者のサーバーが引用に対応していません'))
+          end
         end
       }
     end
