@@ -216,6 +216,19 @@ class WeakStorage < WeakStore
     atomic { storage[key]&.weakref_alive? }
   end
 
+  # _key_ に対応する値を削除する
+  # ==== Args
+  # [key] キー
+  # ==== Return
+  # 削除した値。値が存在しない場合はnil。
+  def delete(key)
+    atomic do
+      result = self[key]
+      storage.delete(key)
+      result
+    end
+  end
+
   def inspect
     atomic { "#<WeakStorage(#{@name}: #{@key_class} => #{@val_class}): #{storage.size}>" }
   end

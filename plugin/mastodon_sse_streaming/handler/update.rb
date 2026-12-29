@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'modify'
+
 module Plugin::MastodonSseStreaming::Handler
   class Update
     # @param [Plugin::Mastodon::SSEAuthorizedType|Plugin::Mastodon::SSEPublicType] connection_type
@@ -8,12 +10,13 @@ module Plugin::MastodonSseStreaming::Handler
     def initialize(connection_type, &receiver)
       @connection_type = connection_type
       @receiver = receiver
+      @modify = Modify.new(connection_type)
     end
 
     # @params [String] event
     # @params [Hash] payload
     def call(event, payload)
-      return if event != 'update'
+      return @modify.(event, payload) if event != 'update'
       message = Plugin::Mastodon::Status.build(@connection_type.server, payload)
       if message
         @receiver.(message)

@@ -18,6 +18,7 @@ module Plugin::Mastodon
     field.has :reblog, Status
     field.string :content, required: true
     field.time :created_at, required: true
+    field.time :edited_at # 最後に編集された日時。編集されていなければnil
     field.time :modified
     field.time :created
     field.int :reblogs_count
@@ -89,6 +90,7 @@ module Plugin::Mastodon
 
     class << self
       @@status_storage = WeakStorage.new(String, Status, name: 'toot')
+      @@status_id_storage = WeakStorage.new(String, Status, name: 'toot-id')
 
       def add_status_storage(toot)
         raise "uri must not nil. but given #{toot.uri.inspect}" unless toot.uri
@@ -96,6 +98,7 @@ module Plugin::Mastodon
           warn "key already exists: #{toot.domain}:#{toot.uri}"
         end
         @@status_storage["#{toot.domain}:#{toot.uri}"] = toot
+        @@status_id_storage["#{toot.domain}:#{toot.id}"] = toot
       end
 
       # urlで検索する。
@@ -149,6 +152,31 @@ module Plugin::Mastodon
         json.map do |record|
           build(server, record)
         end.to_a
+      end
+
+      # 既に受信しているTootが編集されたとき、その内容を反映する。
+      # 受信していないTootの場合は何もしない。
+      # ==== Args
+      # [server] Mastodonサーバ (Plugin::Mastodon::Instance)
+      # [record] APIレスポンスのstatusオブジェクト (Hash)
+      def update_known(server, record)
+        build(server, record) if findbyuri(record[:url], domain: server.domain)
+      end
+
+      # 既に受信しているTootが削除されたことを、destroyedイベントで通知する。
+      # 受信していないTootの場合は何もしない。
+      # ==== Args
+      # [server] Mastodonサーバ (Plugin::Mastodon::Instance)
+      # [id] _server_ におけるTootのID (String)
+      def destroy_known(server, id)
+        status = @@status_id_storage.delete("#{server.domain}:#{id}")
+        return unless status
+        if status.reblog
+          # ブーストが取り消されただけなので、ブースト元は残る
+          status.reblog.reblog_status_uris.delete_if { |pair| pair[:uri] == status.uri.to_s }
+          Plugin.call(:message_modified, status.reblog)
+        end
+        Plugin.call(:destroyed, [status])
       end
 
       def json2status(domain_name, record)
@@ -255,13 +283,7 @@ module Plugin::Mastodon
         hash[:source] = hash[:application][:name]
       end
 
-      # Mentionのacctにドメイン付加
-      if hash[:mentions]
-        hash[:mentions].each_index do |i|
-          acct = hash[:mentions][i][:acct]
-          hash[:mentions][i][:acct] = Account.regularize_acct_by_domain(hash[:domain], acct)
-        end
-      end
+      regularize_mentions(hash[:domain], hash[:mentions])
 
       # notification用
       hash[:retweet] = hash[:reblog]
@@ -279,6 +301,13 @@ module Plugin::Mastodon
 
       self.class.add_status_storage(self)
       Plugin.call(:mastodon_appear_toots, [self])
+    end
+
+    # Mentionのacctにドメイン付加
+    private def regularize_mentions(domain_name, mentions)
+      mentions&.each do |mention|
+        mention[:acct] = Account.regularize_acct_by_domain(domain_name, mention[:acct])
+      end
     end
 
     private def update_score
@@ -338,24 +367,57 @@ module Plugin::Mastodon
           self[:source] = application.name
         end
       end
-      reblogs_count = new_hash[:reblogs_count]
-      favourites_count = new_hash[:favourites_count]
-      pinned = new_hash[:pinned]
+      self.pinned = new_hash[:pinned] unless new_hash[:pinned].nil? # ストリーミングや他人のTootには含まれない
       self[:quote_approval] = new_hash[:quote_approval] if new_hash[:quote_approval]
-      merge_quote(new_hash)
+      # 全て反映してから通知するため、短絡評価しない
+      if [merge_counts(new_hash), merge_edit(domain_name, new_hash), merge_quote(new_hash)].any?
+        Plugin.call(:message_modified, self)
+      end
       self
+    end
+
+    # ブーストとお気に入りの件数を反映する。変化があれば真を返す
+    private def merge_counts(new_hash)
+      before = [reblogs_count, favourites_count]
+      self.reblogs_count = new_hash[:reblogs_count] if new_hash[:reblogs_count]
+      self.favourites_count = new_hash[:favourites_count] if new_hash[:favourites_count]
+      before != [reblogs_count, favourites_count]
+    end
+
+    # 投稿者による編集を反映する。変化があれば真を返す。
+    # 編集前の内容を後から受信することもあるので、手元の内容より新しい場合だけ反映する。
+    private def merge_edit(domain_name, new_hash)
+      return false unless new_hash[:edited_at]
+      new_edited_at = Time.parse(new_hash[:edited_at].to_s).localtime
+      return false if edited_at && new_edited_at <= edited_at
+      self.edited_at = new_edited_at
+      regularize_mentions(domain_name, new_hash[:mentions])
+      self.content = new_hash[:content]
+      self.spoiler_text = new_hash[:spoiler_text]
+      self.sensitive = new_hash[:sensitive]
+      self.language = new_hash[:language]
+      self.media_attachments = new_hash[:media_attachments]
+      self.mentions = new_hash[:mentions]
+      self.tags = new_hash[:tags]
+      self.emojis = new_hash[:emojis]
+      self.card = new_hash[:card]
+      self.poll = new_hash[:poll]
+      update_score
+      true
     end
 
     # 引用の承認や取り消しなど、引用の状態の変化を反映する。
     # 引用元の情報が省略されたレスポンスもあるので、その場合は既に持っている情報を維持する。
+    # 変化があれば真を返す。
     private def merge_quote(new_hash)
-      return unless new_hash[:quote_state]
+      return false unless new_hash[:quote_state]
       quoted = new_hash[:quoted_status]
       quoted ||= quoted_status if new_hash[:quote_state] == 'accepted'
-      return if quote_state == new_hash[:quote_state] && quoted_status == quoted
+      return false if quote_state == new_hash[:quote_state] && quoted_status == quoted
       self.quote_state = new_hash[:quote_state]
       self.quoted_status = quoted
       update_score
+      true
     end
 
     def actual_status

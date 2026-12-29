@@ -86,6 +86,7 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
     super()
 
     @model = model
+    @content = content_of(model)
     @mouse_in_row = false
 
     # This widget create _Gdk::Window_ itself on _realize_.
@@ -103,6 +104,12 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
     end
     @model = newer
     queue_draw
+  end
+
+  # この行を作ったときと比べて、 _newer_ の本文や引用が変わっているなら真を返す。
+  # _model_ と _newer_ が同じインスタンスでも、その内容が書き換えられていれば真を返す。
+  def content_changed?(newer)
+    @content != content_of(newer)
   end
 
   # override virtual function Gtk::Widget.get_request_mode
@@ -419,6 +426,10 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
   alias to_s inspect
 
   private
+
+  def content_of(model)
+    [model.description, model.quoting_messages.map { |quoted| quoted.uri.to_s }]
+  end
 
   def popup_menu(event)
     get_ancestor(Plugin::Gtk3::Timeline).popup_menu(event)

@@ -5,6 +5,7 @@ require_relative 'handler/conversation'
 require_relative 'handler/favorite'
 require_relative 'handler/follow'
 require_relative 'handler/mention'
+require_relative 'handler/modify'
 require_relative 'handler/poll'
 require_relative 'handler/quote'
 require_relative 'handler/reblog'
@@ -106,6 +107,8 @@ Plugin.create(:mastodon_sse_streaming) do
       ) do |message|
         Plugin.call(:quoted, connection_type.world, [message])
       end
+    ).add_handler(
+      Plugin::MastodonSseStreaming::Handler::Modify.new(connection_type)
     )
   end
 

@@ -65,12 +65,13 @@ module Plugin::Gtk3
       end
 
       add @postbox
-      add(Gtk::ScrolledWindow.new.tap do |sw|
-            sw.set_policy :never, :automatic
-            sw.overlay_scrolling = false
-            sw.expand = true
-            sw.add @listbox
-          end)
+      @scrolled_window = Gtk::ScrolledWindow.new.tap do |sw|
+        sw.set_policy :never, :automatic
+        sw.overlay_scrolling = false
+        sw.expand = true
+        sw.add @listbox
+      end
+      add @scrolled_window
     end
 
     def order=(order)
@@ -101,14 +102,13 @@ module Plugin::Gtk3
       filtered_models.each do |message_or_share|
         message = message_or_share.retweet_source || message_or_share
         mp = find_miracle_painter_by_message(message)
-        if mp
+        if mp&.content_changed?(message)
+          replace_row(mp, message)
+        elsif mp
           update_ordinal |= @order.(mp.model) != @order.(message)
           mp.message = message
         else
-          row = MiraclePainter.new(message)
-          row.show_all
-          @listbox.add(row)
-          @uri_mp_dict[message.uri.to_s] = row
+          add_row(message)
         end
       end
       @listbox.invalidate_sort if update_ordinal
@@ -192,6 +192,29 @@ module Plugin::Gtk3
     end
 
     private
+
+    def add_row(message)
+      row = MiraclePainter.new(message)
+      row.show_all
+      @listbox.add(row)
+      @uri_mp_dict[message.uri.to_s] = row
+    end
+
+    # 本文や引用が変わると、行の高さやSubPartsも作り直しになるので、行ごと差し替える
+    def replace_row(old, message)
+      selected = old.selected?
+      focused = old.focus?
+      bulk_remove([old.model])
+      add_row(message).tap do |row|
+        @listbox.select_row(row) if selected
+        if focused
+          # まだ配置されていない行にフォーカスすると先頭までスクロールしてしまうので、元の位置に戻す
+          position = @scrolled_window.vadjustment.value
+          row.grab_focus
+          @scrolled_window.vadjustment.value = position
+        end
+      end
+    end
 
     def create_postbox(options, &block)
       options = options.dup

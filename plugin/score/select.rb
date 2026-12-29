@@ -5,7 +5,8 @@ module Plugin::Score
 
   def score_by_score(model, target_note=model)
     @score_cache ||= TimeLimitedStorage.new(Array, Object, 60)
-    @score_cache[[model, target_note]] ||= score_by_score_nocache(model, target_note).to_a.freeze
+    # 編集されたModelに古いScoreを返さないように、descriptionもキーに含める
+    @score_cache[[model, target_note, model.description]] ||= score_by_score_nocache(model, target_note).to_a.freeze
   end
 
   def score_by_score_nocache(model, target_note=model)
