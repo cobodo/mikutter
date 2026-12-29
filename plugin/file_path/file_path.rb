@@ -9,12 +9,14 @@ Plugin.create(:file_path) do
            prototype: [Diva::URI, tcor(String, nil)]
 
   filter_photo_filter do |permalink, photos|
-    if !permalink.is_a?(Diva::Model) && permalink.to_s.start_with?('file:')
-      uri = Diva::URI(permalink)
-      photos << Plugin::Photo::Photo.generate(
-        [{ policy: :original, photo: Plugin::FilePath::Photo[uri] }],
-        perma_link: uri
-      )
+    unless permalink.is_a?(Diva::Model)
+      uri = Diva::URI(Plugin.filtering(:uri_filter, permalink.to_s).first)
+      if uri.to_s.start_with?('file:')
+        photos << Plugin::Photo::Photo.generate(
+          [{ policy: :original, photo: Plugin::FilePath::Photo[uri] }],
+          perma_link: uri
+        )
+      end
     end
     [permalink, photos]
   end
