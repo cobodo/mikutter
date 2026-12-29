@@ -105,6 +105,15 @@ module Plugin::Photo
       maximum_original.blob
     end
 
+    # ローカルの画像は、読み込み方を知っているoriginalに任せる。
+    def pixbuf(width:, height:)
+      if local?
+        maximum_original.pixbuf(width: width, height: height)
+      else
+        super
+      end
+    end
+
     # 指定された幅と高さを上回るvariantを返す。
     # 既に画像がダウンロードされているvariantのうち、最小のものを使う。
     # 引数に指定された条件を満たす中で既にダウンロードされている画像がない場合は、条件を満たす最小のvariantを返す。

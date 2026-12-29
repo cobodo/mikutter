@@ -6,8 +6,11 @@ Plugin.create :photo do
   defevent :photo_filter,
            prototype: [Object, Pluggaloid::COLLECT]
 
+  # fileスキームのURIはfile_pathプラグインが担当する。
   filter_photo_filter do |permalink, photos|
-    photos << Plugin::Photo::Photo[permalink]
+    if permalink.is_a?(Diva::Model) || !permalink.to_s.start_with?('file:')
+      photos << Plugin::Photo::Photo[permalink]
+    end
     [permalink, photos]
   end
 end

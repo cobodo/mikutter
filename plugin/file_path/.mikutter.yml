@@ -2,7 +2,8 @@
 slug: :file_path
 depends:
   mikutter: 3.5.13
-  plugin: []
+  plugin:
+    - photo
 version: '1.0'
 author: ahiru3net
 name: file_path

@@ -17,7 +17,8 @@ module Plugin::Skin
     end
 
     memoize def uri
-      Diva::URI.new(scheme: 'file'.freeze, path: path)
+      # URIのpathは / で始まる必要があるので、ドライブレターで始まるパスには補う
+      Diva::URI.new(scheme: 'file'.freeze, path: path.start_with?('/') ? path : "/#{path}")
     end
 
     # 引数の寸法の GdkPixbuf::Pixbuf を返す。
@@ -32,8 +33,16 @@ module Plugin::Skin
         result
       else
         width, height = width.to_i, height.to_i
-        pixbuf_cache_set(GdkPixbuf::Pixbuf.new(file: uri.path, width: width, height: height), width: width, height: height)
+        pixbuf_cache_set(GdkPixbuf::Pixbuf.new(file: path, width: width, height: height), width: width, height: height)
       end
+    end
+
+    private
+
+    def download_routine
+      File.open(path, 'rb', &method(:download_mainloop))
+    rescue EOFError
+      true
     end
   end
 end
