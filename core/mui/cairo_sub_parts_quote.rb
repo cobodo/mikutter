@@ -24,12 +24,19 @@ class Gdk::SubPartsQuote < Gdk::SubPartsMessageBase
   def initialize(*args)
     super
     @edge = show_edge? ? EDGE_PRESENT_SIZE : EDGE_ABSENT_SIZE
+    quoted = helper.message.quoting_messages
+    if !quoted.empty?
+      Delayer::Deferred.new.next{
+        @messages ||= quoted
+        render_messages
+      }.terminate('引用の描画中にエラーが発生しました')
+    end
     promise_list = helper.score.select{ |note|
       note.respond_to?(:reference)
     }.map{ |note|
       note.reference&.uri || note.uri
     }.select{ |u|
-      u.is_a?(Diva::URI)
+      u.is_a?(Diva::URI) && quoted.none?{ |message| message.uri == u }
     }.map{ |target_uri|
       model_class = Plugin.collect(:model_of_uri, target_uri).lazy.map{ |model_slug|
         Diva::Model(model_slug)
@@ -42,8 +49,12 @@ class Gdk::SubPartsQuote < Gdk::SubPartsMessageBase
       Delayer::Deferred.when(promise_list).next{ |quoting|
         quoting = quoting.compact
         if !quoting.empty?
-          @messages = quoting.freeze
-          render_messages
+          @messages = [*quoted, *quoting].freeze
+          if quoted.empty?
+            render_messages
+          else
+            helper.queue_allocate
+          end
         end
       }.terminate('コメント付きリツイート描画中にエラーが発生しました')
     end

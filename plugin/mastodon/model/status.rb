@@ -42,6 +42,10 @@ module Plugin::Mastodon
     field.has :card, Card
     field.has :poll, Poll
 
+    # APIのquoteフィールドの内容
+    field.string :quote_state # 引用の状態。引用していなければnil
+    field.has :quoted_status, Status # 引用元。表示できない場合や、情報が省略されている場合はnil
+
     attr_accessor :reblog_status_uris # :: [String] APIには無い追加フィールド
       # ブーストしたStatusのuri（これらはreblogフィールドの値としてこのオブジェクトを持つ）と、acctを保持する。
     attr_accessor :favorite_accts # :: [String] APIには無い追加フィールド
@@ -196,6 +200,7 @@ module Plugin::Mastodon
           end
         end
 
+        expand_quote(domain_name, new_hash)
         status = findbyuri(uri, domain: domain_name)
         if status
           status = status.merge(domain_name, new_hash)
@@ -203,6 +208,17 @@ module Plugin::Mastodon
           status = Status.new(new_hash)
         end
         status
+      end
+
+      # APIのquoteフィールドを、quote_stateとquoted_statusに展開する
+      def expand_quote(domain_name, hash)
+        quote = hash.delete(:quote)
+        return unless quote
+        hash[:quote_state] = quote[:state]
+        if quote[:state] == 'accepted' && quote[:quoted_status]
+          hash[:quoted_status] = json2status(domain_name, quote[:quoted_status])
+          hash[:quote_state] = 'muted_account' unless hash[:quoted_status]
+        end
       end
 
       def fetch(uri)
@@ -259,14 +275,51 @@ module Plugin::Mastodon
 
       @emoji_score = Hash.new
 
+      update_score
+
+      self.class.add_status_storage(self)
+      Plugin.call(:mastodon_appear_toots, [self])
+    end
+
+    private def update_score
       content = actual_status.content
+      # 引用元を表示できない場合も、リンクを残すとそこから引用元が展開されてしまうので取り除く
+      content = Plugin::Mastodon::Parser.strip_quote_inline(content) if quoting? || quote_unavailable_reason
       unless spoiler_text.empty?
         content = spoiler_text + "<br>----<br>" + content
       end
       @description, @score = Plugin::Mastodon::Parser.dictate_score(content, mentions: mentions, emojis: emojis, media_attachments: media_attachments, poll: poll)
+      if quote_unavailable_reason
+        note = Plugin::Score::TextNote.new(description: "\n[#{quote_unavailable_reason}]")
+        @description += note.description
+        @score += [note]
+      end
+    end
 
-      self.class.add_status_storage(self)
-      Plugin.call(:mastodon_appear_toots, [self])
+    # 引用元を表示できない場合、その理由を返す。
+    # 引用していない場合や、引用元を表示できる場合はnilを返す。
+    private def quote_unavailable_reason
+      case actual_status.quote_state
+      when nil, 'accepted'
+        nil
+      when 'pending'
+        Plugin[:mastodon]._('引用元の投稿者の承認を待っています')
+      when 'rejected', 'revoked'
+        Plugin[:mastodon]._('引用元の投稿者が引用を許可していません')
+      when 'deleted'
+        Plugin[:mastodon]._('引用元の投稿は削除されました')
+      when 'blocked_account', 'blocked_domain'
+        Plugin[:mastodon]._('ブロックしているユーザの投稿を引用しています')
+      when 'muted_account'
+        Plugin[:mastodon]._('ミュートしているユーザの投稿を引用しています')
+      else
+        Plugin[:mastodon]._('引用元の投稿は表示できません')
+      end
+    end
+
+    # この投稿が引用している投稿を返す
+    def quoting_messages(force_retrieve=false)
+      [actual_status.quoted_status].compact
     end
 
     def inspect
@@ -288,7 +341,20 @@ module Plugin::Mastodon
       reblogs_count = new_hash[:reblogs_count]
       favourites_count = new_hash[:favourites_count]
       pinned = new_hash[:pinned]
+      merge_quote(new_hash)
       self
+    end
+
+    # 引用の承認や取り消しなど、引用の状態の変化を反映する。
+    # 引用元の情報が省略されたレスポンスもあるので、その場合は既に持っている情報を維持する。
+    private def merge_quote(new_hash)
+      return unless new_hash[:quote_state]
+      quoted = new_hash[:quoted_status]
+      quoted ||= quoted_status if new_hash[:quote_state] == 'accepted'
+      return if quote_state == new_hash[:quote_state] && quoted_status == quoted
+      self.quote_state = new_hash[:quote_state]
+      self.quoted_status = quoted
+      update_score
     end
 
     def actual_status

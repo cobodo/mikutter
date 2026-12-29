@@ -3,12 +3,17 @@ require 'cgi' # unescapeHTML
 module Plugin::Mastodon::Parser
   def self.dehtmlize(html)
     result = html
-      .gsub(%r!</p><p>!) { "\n\n" }
+      .gsub(%r!</p><p(?: [^>]*)?>!) { "\n\n" }
       .gsub(%r!<span class="ellipsis">([^<]*)</span>!) {|s| $1 + "..." }
-      .gsub(%r!^<p>|</p>|<span class="invisible">[^<]*</span>|</?span[^>]*>!, '')
-      .gsub(/<br[^>]*>|<p>/) { "\n" }
+      .gsub(%r!^<p(?: [^>]*)?>|</p>|<span class="invisible">[^<]*</span>|</?span[^>]*>!, '')
+      .gsub(/<br[^>]*>|<p(?: [^>]*)?>/) { "\n" }
       .gsub(/&apos;/) { "'" }
     result
+  end
+
+  # 引用に対応していないクライアントのためにサーバが本文に付ける、引用元へのリンクを取り除く
+  def self.strip_quote_inline(html)
+    html.gsub(%r!<p class="quote-inline">.*?</p>!m, '')
   end
 
   def self.dictate_score(html, mentions: [], emojis: [], media_attachments: [], poll: nil)

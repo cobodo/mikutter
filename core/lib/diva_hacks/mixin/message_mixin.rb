@@ -106,8 +106,39 @@ module Diva::Model::MessageMixin
     nil
   end
 
+  # このインスタンスが、他の投稿を引用しているか否かを返す
+  # ==== Return
+  # [true] 引用している
+  # [false] していない
   def quoting?
-    false
+    !quoting_messages.empty?
+  end
+
+  # このインスタンスが引用している投稿を返す。
+  # 本文中のリンクではなく、投稿自体が引用元の情報を持っている場合に、サブクラスでオーバライドする。
+  # ==== Args
+  # [force_retrieve] 真なら、投稿がメモリ上に見つからなかった場合外部APIリクエストを発行する
+  # ==== Return
+  # [Array<Diva::Model>] 引用している投稿
+  def quoting_messages(force_retrieve=false)
+    []
+  end
+
+  # quoting_messages と同じだが、Deferredを返す。
+  def quoting_messages_d(force_retrieve=false)
+    Delayer::Deferred.new { quoting_messages(force_retrieve) }
+  end
+
+  # このインスタンスを引用している投稿を返す。
+  # ==== Return
+  # [Array<Diva::Model>] このインスタンスを引用している投稿
+  def quoted_by
+    []
+  end
+
+  # このインスタンスを引用している投稿があれば真を返す
+  def quoted_by?
+    !quoted_by.empty?
   end
 
   # 投稿の宛先になっている投稿を再帰的にさかのぼり、それぞれを引数に取って
