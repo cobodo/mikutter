@@ -336,6 +336,12 @@ module Gtk::TreeViewModelHolder
 end
 Gtk::TreeView.prepend(Gtk::TreeViewModelHolder)
 
+# PangoCairo::FontMap.defaultは常に同じGObjectを返すが、そのRubyオブジェクトはどこからも参照されないのでGCされる。
+# 回収の途中でもう一度取得すると、回収済みのRubyオブジェクトが返ってきてクラッシュすることがあるので、参照しておく。
+module PangoCairo
+  DEFAULT_FONT_MAP_HOLDER = FontMap.default
+end
+
 class Cairo::Context
   class << self
     def dummy
