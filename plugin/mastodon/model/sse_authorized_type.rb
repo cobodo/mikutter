@@ -6,7 +6,6 @@ module Plugin::Mastodon
 
     attr_reader :datasource_slug
     attr_reader :title
-    attr_reader :perma_link
 
     def uri
       URI::Generic.build({ scheme: 'plugin',
@@ -72,12 +71,17 @@ module Plugin::Mastodon
     end
 
     def set_endpoint(endpoint)
-      @perma_link = Diva::URI.new('https://%{domain}/api/v1/streaming/%{endpoint}?%{query}' % {
-                                    domain:   server.domain,
-                                    endpoint: endpoint,
-                                    query:    query,
-                                  })
+      @endpoint = endpoint
       self
+    end
+
+    # ストリーミングAPIのホストはあとから判明することがあるので、接続するたびに呼び出すこと
+    def perma_link
+      Diva::URI.new('https://%{host}/api/v1/streaming/%{endpoint}?%{query}' % {
+                      host:     server.streaming_host,
+                      endpoint: @endpoint,
+                      query:,
+                    })
     end
 
     def params

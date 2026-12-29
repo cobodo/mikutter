@@ -166,6 +166,7 @@ Plugin.create(:mastodon) do
     Plugin::Mastodon::API.call(
       :get, server.domain, '/api/v1/instance'
     ).next do |response|
+      server.streaming_api = response[:urls]&.fetch(:streaming_api, nil)
       server.configuration = response[:configuration]
     end
   end

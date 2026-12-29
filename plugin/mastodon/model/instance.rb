@@ -12,6 +12,8 @@ module Plugin::Mastodon
     field.string :description, required: false
     field.string :version, required: false
     field.has :configuration, ServerConfiguration, required: false
+    # ストリーミングAPIの場所。wss://streaming.example.com のような形式
+    field.string :streaming_api, required: false
 
     class << self
       def add(domain, retrieve = true)
@@ -74,6 +76,12 @@ module Plugin::Mastodon
 
     def sse
       Plugin::Mastodon::SSEPublicType.new(server: self)
+    end
+
+    # ストリーミングAPIを提供しているホスト。
+    # サーバとは別のホストのことがある。サーバの情報をまだ取得していなければ、サーバのドメインを返す。
+    def streaming_host
+      streaming_api&.slice(%r{\Awss?://([^/?#]+)}, 1) || domain
     end
 
     def rest
