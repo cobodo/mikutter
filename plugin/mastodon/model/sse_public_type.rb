@@ -50,9 +50,10 @@ module Plugin::Mastodon
 
     # ストリーミングAPIのホストはあとから判明することがあるので、接続するたびに呼び出すこと
     def perma_link
-      Diva::URI.new('https://%{host}/api/v1/streaming/%{endpoint}' % {
+      Diva::URI.new('https://%{host}/api/v1/streaming/%{endpoint}?%{query}' % {
                       host:     server.streaming_host,
                       endpoint: @endpoint,
+                      query:,
                     })
     end
 
@@ -60,8 +61,12 @@ module Plugin::Mastodon
       @params ||= {}
     end
 
+    def query
+      params.map { |pair| pair.join('=') }.join('&')
+    end
+
     def inspect
-      "#<#{self.class}: #{@datasource_slug} #{@perma_link}>"
+      "#<#{self.class}: #{@datasource_slug} #{perma_link}>"
     end
   end
 end

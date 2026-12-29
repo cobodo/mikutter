@@ -93,7 +93,7 @@ module Plugin::Mastodon
     end
 
     def inspect
-      "#<#{self.class}: #{@datasource_slug} #{@perma_link}>"
+      "#<#{self.class}: #{@datasource_slug} #{perma_link}>"
     end
   end
 end
