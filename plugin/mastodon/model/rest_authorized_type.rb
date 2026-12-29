@@ -26,13 +26,15 @@ module Plugin::Mastodon
     def mention
       @datasource_slug = "mastodon-#{world.account.acct}-mentions".to_sym
       @title = Plugin[:mastodon]._('Mastodon/%{domain}/%{acct}/Mentions') % {domain: world.server.domain, acct: world.account.acct}
-      set_endpoint_notifications(exclude_types: %w[follow follow_request favourite reblog poll])
+      set_endpoint_notifications(types: %w[mention])
     end
 
     def direct
       @datasource_slug = "mastodon-#{world.account.acct}-direct".to_sym
       @title = Plugin[:mastodon]._("Mastodon DM(Mastodon)/%{acct}") % {acct: world.account.acct}
-      set_endpoint_timelines('direct')
+      @perma_link = Diva::URI.new('https://%{domain}/api/v1/conversations' % {domain: server.domain})
+      @response_entities = :conversation
+      self
     end
 
     def bookmarks
@@ -82,11 +84,11 @@ module Plugin::Mastodon
       self
     end
 
-    def set_endpoint_notifications(exclude_types: [].freeze)
+    def set_endpoint_notifications(types:)
       @perma_link = Diva::URI.new('https://%{domain}/api/v1/notifications' % {
                                     domain: server.domain
                                   })
-      params[:exclude_types] = exclude_types.freeze
+      params[:types] = types.freeze
       @response_entities = :notification
       self
     end

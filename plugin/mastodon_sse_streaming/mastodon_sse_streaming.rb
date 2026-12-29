@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'connection'
+require_relative 'handler/conversation'
 require_relative 'handler/favorite'
 require_relative 'handler/follow'
 require_relative 'handler/mention'
@@ -13,7 +14,6 @@ Plugin.create(:mastodon_sse_streaming) do
 
   subscribe(:mastodon_worlds__add).each do |new_world|
     [new_world.sse.user,
-     new_world.sse.direct,
      new_world.sse.public,
      new_world.sse.public_local,
      new_world.sse.public(only_media: true),
@@ -25,6 +25,7 @@ Plugin.create(:mastodon_sse_streaming) do
     }.terminate(_('Mastodon: リスト取得時にエラーが発生しました'))
     generate_notification_stream(new_world.sse.user, tag: tag_of(new_world))
     generate_mention_stream(new_world.sse.mention, tag: tag_of(new_world))
+    generate_direct_stream(new_world.sse.direct, tag: tag_of(new_world))
   end
 
   subscribe(:mastodon_worlds__delete).each do |lost_world|
@@ -57,6 +58,17 @@ Plugin.create(:mastodon_sse_streaming) do
     generate(:extract_receive_message, connection_type.datasource_slug, tags: [tag]) do |stream_input|
       connection_pool(connection_type).add_handler(
         Plugin::MastodonSseStreaming::Handler::Mention.new(
+          connection_type,
+          &stream_input.method(:<<)
+        )
+      )
+    end
+  end
+
+  def generate_direct_stream(connection_type, tag:)
+    generate(:extract_receive_message, connection_type.datasource_slug, tags: [tag]) do |stream_input|
+      connection_pool(connection_type).add_handler(
+        Plugin::MastodonSseStreaming::Handler::Conversation.new(
           connection_type,
           &stream_input.method(:<<)
         )

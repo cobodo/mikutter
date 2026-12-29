@@ -59,7 +59,11 @@ Plugin.create(:mastodon_rest) do
       when :status
         Plugin::Mastodon::Status.bulk_build(connection_type.server, api_response.value)
       when :notification
-        Plugin::Mastodon::Status.bulk_build(connection_type.server, api_response.value.map{ |h| h[:status] })
+        # 投稿を伴わない通知にはstatusがない
+        Plugin::Mastodon::Status.bulk_build(connection_type.server, api_response.value.filter_map { |h| h[:status] }).compact
+      when :conversation
+        # 投稿がすべて削除された会話はlast_statusがnullになる
+        Plugin::Mastodon::Status.bulk_build(connection_type.server, api_response.value.filter_map { |h| h[:last_status] }).compact
       end
     }.terminate(_('Mastodon: %{title}取得時にエラーが発生しました') % {title: connection_type.title})
       .trap{ nil }
