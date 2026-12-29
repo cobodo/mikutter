@@ -7,7 +7,11 @@ Plugin.create :bugreport do
   @bugreport_uri = Diva::URI('https://mikutter.hachune.net/')
 
   Delayer.new do |service|
-    popup if crashed_exception.is_a? Exception
+    # 報告の送信先が機能していないので、ダイアログ（popup）は出さずにログへ残すだけにする
+    if crashed_exception.is_a? Exception
+      error "前回、次のエラーで終了しました: #{backtrace}"
+      File.delete(File.expand_path(File.join(Environment::TMPDIR, 'crashed_exception')))
+    end
   rescue => e
     # バグ報告中にバグで死んだらつらいもんな
     error e
