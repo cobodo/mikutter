@@ -68,7 +68,8 @@ class Gtk::IntelligentTextview < Gtk::TextView
 
   # TODO プライベートにする
   def set_cursor(textview, cursor)
-    textview.get_window(:text).set_cursor(Gdk::Cursor.new(cursor))
+    # 同じカーソルを文字列とシンボルの両方で指定すると例外が発生することがあるので、文字列に統一する
+    textview.get_window(:text).set_cursor(Gdk::Cursor.new(cursor.to_s))
   end
 
   def bg_modifier(color = style_generator)

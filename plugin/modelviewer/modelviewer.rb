@@ -97,7 +97,7 @@ Plugin.create :modelviewer do
       true
     end
     icon.ssc(:realize) do |this|
-      this.window.set_cursor(Gdk::Cursor.new(:hand2))
+      this.window.set_cursor(Gdk::Cursor.new('hand2'))
       false
     end
     icon
