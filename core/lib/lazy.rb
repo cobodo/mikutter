@@ -10,6 +10,7 @@
 class IrregularEval
 
   Object.methods.each{ |method|
+    next if %i[object_id __send__ __id__].include?(method)
     define_method(method){ |*args, &proc|
       method_missing(method, *args, &proc) } }
 
