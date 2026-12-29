@@ -35,6 +35,7 @@ module Gtk
       menu end
 
     def build!(widget, optional, menu = temporary_menu)
+      items = []
       @contextmenu.each do |param|
         label, cond, proc, icon = param
         if cond.call(*[optional, widget][0, (cond.arity < 0 ? 1 : cond.arity)])
@@ -47,11 +48,15 @@ module Gtk
               end
             end
             menu.append(item)
+            items << item
           else
             menu.append(Gtk::MenuItem.new)
           end
         end
       end
+      # メニューを開いている間に項目のRubyオブジェクトがGCされると、選択しても何も起こらなくなる。
+      # 同時に開くメニューはひとつなので、次のメニューが作られるまで参照しておく。
+      @@last_menu = [menu, items]
       menu
     end
 
