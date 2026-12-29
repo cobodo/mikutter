@@ -81,7 +81,15 @@ module Plugin::Mastodon
     # opts[:sensitive] True | False NSFWフラグの明示的な指定
     # opts[:spoiler_text] String ContentWarning用のコメント
     # opts[:visibility] String 公開範囲。 "direct", "private", "unlisted", "public" のいずれか。
-    def post(to: nil, message:, **params)
+    # quote Plugin::Mastodon::Status 引用するStatus。引用できない場合は投稿せずに失敗する
+    def post(to: nil, message:, quote: nil, **params)
+      if quote
+        return quotable_status_id(quote).next{ |status_id|
+          post(to: to, message: message, quoted_status_id: status_id, **params)
+        }.trap{ |err|
+          Delayer::Deferred.fail(API.error_message(err))
+        }.terminate(Plugin[:mastodon]._('引用して投稿できませんでした'))
+      end
       params[:status] = message
       if to ||= params[:replyto]
         API.get_local_status_id(self, to).next{ |status_id|
@@ -90,6 +98,27 @@ module Plugin::Mastodon
       else
         API.call(:post, domain, '/api/v1/statuses', access_token, **params)
       end
+    end
+
+    # このアカウントが _status_ を引用できるかどうかをサーバに問い合わせる。
+    # 引用に対応していないサーバは、引用の指定を無視して普通の投稿にしてしまうので、投稿する前に確認する必要がある。
+    # ==== Args
+    # [status] 引用するStatus
+    # ==== Return
+    # [Delayer::Deferred] 引用できるなら、このアカウントのサーバにおける _status_ のID。できなければ失敗する
+    def quotable_status_id(status)
+      API.get_local_status_id(self, status.actual_status).next{ |status_id|
+        API.call(:get, domain, "/api/v1/statuses/#{status_id}", access_token)
+      }.next{ |resp|
+        case resp[:quote_approval]&.dig(:current_user)
+        when 'automatic', 'manual'
+          resp[:id]
+        when nil
+          Delayer::Deferred.fail(Plugin[:mastodon]._('%{domain}は引用に対応していません') % {domain: domain})
+        else
+          Delayer::Deferred.fail(Plugin[:mastodon]._('投稿者が引用を許可していません'))
+        end
+      }
     end
 
     # _status_ をboostする。

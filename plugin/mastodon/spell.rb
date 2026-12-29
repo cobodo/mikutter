@@ -158,6 +158,20 @@ Plugin.create(:mastodon) do
   end
 
 
+  command(:mastodon_quote_status, name: _('引用して投稿'), visible: true, role: :timeline,
+          icon: Skin[:quote],
+          condition: ->(opt) {
+            m = opt.messages.first
+            opt.messages.size == 1 && m.is_a?(Plugin::Mastodon::Status) && m.actual_status.visibility != 'direct' && mastodon?(opt.world)
+          }) do |opt|
+    status = opt.messages.first.actual_status
+    opt.world.quotable_status_id(status).next{
+      opt.widget.create_postbox(quote: status)
+    }.trap{ |err|
+      Delayer::Deferred.fail(Plugin::Mastodon::API.error_message(err))
+    }.terminate(_('この投稿は引用できません'))
+  end
+
   # spell系
 
   # 投稿

@@ -30,6 +30,7 @@ module Gtk
     # [to_display_only] true|false toに宛てたリプライを送るなら偽。真ならUI上にtoが表示されるだけ
     # [use_blind_footer] true|false blind footerを追加するか否か
     # [visibility] Symbol|nil compose Spellに渡すvisibilityオプションの値
+    # [quote] Diva::Model|nil 引用する投稿。UI上に表示され、compose Spellのquoteオプションに渡される
     # [target_world] Diva::Model|nil 対象とするWorld。nilを指定するとその時々の :world_current フィルタの値を使う
     # [kwrest] Hash 以下の値から成る連想配列
     #   - delegated_by :: Gtk::PostBox 投稿処理をこのPostBoxに移譲したPostBox
@@ -44,6 +45,7 @@ module Gtk
                    to_display_only: false,
                    use_blind_footer: true,
                    visibility: nil,
+                   quote: nil,
                    target_world: nil,
                    **kwrest)
       mainthread_only
@@ -67,6 +69,7 @@ module Gtk
       @to_display_only = !!to_display_only
       @use_blind_footer = !!use_blind_footer
       @visibility = visibility
+      @quote = quote
       @target_world = target_world
       super()
       ssc(:parent_set) do
@@ -214,7 +217,7 @@ module Gtk
       w_replies = Gtk::Grid.new
       w_replies.orientation = :vertical
       w_replies.add(result)
-      @to.select{|m|m.respond_to?(:description)}.each{ |message|
+      [*@to, *@quote].uniq.select{|m|m.respond_to?(:description)}.each{ |message|
         w_reply = Gtk::Grid.new
         w_reply.orientation = :horizontal
         itv = Gtk::IntelligentTextview.new(message.description, { 'font' => :mumble_basic_font })
@@ -411,6 +414,7 @@ module Gtk
         footer: @footer,
         to_display_only: to_display_only?,
         visibility: @visibility,
+        quote: @quote,
         **@options } end
 
     # compose Spellを呼び出す際のオプションを返す
@@ -421,8 +425,9 @@ module Gtk
       text += UserConfig[:footer] if use_blind_footer?
       {
         body: text,
-        visibility: @visibility
-      }
+        visibility: @visibility,
+        quote: @quote
+      }.reject{ |key, value| key == :quote && !value }
     end
 
     # 真を返すなら、 @to の要素はPostBoxの下に表示するのみで、投稿時にリプライにしない

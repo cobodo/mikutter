@@ -138,6 +138,18 @@ module Plugin::Mastodon
         }
       end
 
+      # callの失敗の原因を、ユーザに見せる文字列にする
+      # ==== Args
+      # [err] 失敗したDeferredの値。HTTPレスポンスまたは例外など
+      # ==== Return
+      # [String] サーバが返したエラーメッセージなど
+      def error_message(err)
+        return err.to_s unless err.is_a?(HTTP::Message)
+        JSON.parse(err.content)['error'] || "HTTP #{err.status}"
+      rescue JSON::ParserError
+        "HTTP #{err.status}"
+      end
+
       # TODO: callを使うようにしてdeprecateにする
       def call!(method, domain, path = nil, access_token = nil, opts = {}, headers = [], **params)
         uri = domain_path_to_uri(domain, path)

@@ -17,6 +17,7 @@ Plugin.create(:mastodon_custom_post) do
     postbox, = Plugin.filtering(:gui_get_gtk_widget, i_postbox)
     body = postbox.widget_post.buffer.text
     reply_to = postbox.mastodon_get_reply_to
+    quote = postbox.mastodon_get_quote
 
     dialog(_('カスタム投稿')) {
       # オプションを並べる
@@ -27,7 +28,7 @@ Plugin.create(:mastodon_custom_post) do
       boolean _('閲覧注意'), :sensitive
 
       self[:visibility] = Plugin::Mastodon::Util.visibility2select(
-        visibility_default(opt.world.account.source.privacy, reply_to)
+        visibility_default(opt.world.account.source.privacy, quote&.visibility == 'private' ? quote : reply_to)
       )
       select _('公開範囲'), :visibility do
         option :'1public', _('公開')
@@ -35,6 +36,9 @@ Plugin.create(:mastodon_custom_post) do
         option :'3private', _('非公開')
         option :'4direct', _('ダイレクト')
       end
+
+      # Mastodonは、引用と添付メディアや投票を同時に投稿できない
+      next if quote
 
       settings _('添付メディア') do
         # mikutter-uwm-hommageの設定を勝手に持ってくる
@@ -80,6 +84,7 @@ Plugin.create(:mastodon_custom_post) do
       opts = {
         body: result[:body]
       }
+      opts[:quote] = quote if quote
       unless media_ids.empty?
         opts[:media_ids] = media_ids
       end
