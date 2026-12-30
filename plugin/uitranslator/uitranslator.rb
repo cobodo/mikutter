@@ -2,23 +2,6 @@
 
 require "gettext"
 
-# Windowsでは、LANG等の環境変数がなければGetThreadLocaleで言語が判定される。
-# これはコンソールのコードページに影響され、UTF-8（65001）だと日本語環境でも英語になるので、
-# 代わりにWindowsの表示言語を使う。環境変数がある場合はそちらが優先される。
-if Locale.driver_module.name == 'Locale::Driver::Win32'
-  require 'fiddle/import'
-
-  module Plugin::UITranslate
-    module Kernel32
-      extend Fiddle::Importer
-      dlload 'kernel32.dll'
-      extern 'unsigned short GetUserDefaultUILanguage()'
-    end
-  end
-
-  Locale.driver_module.set_thread_locale_id(Plugin::UITranslate::Kernel32.GetUserDefaultUILanguage)
-end
-
 # 環境変数などで決まる文字コードに変換させず、訳文を常にUTF-8で受け取る
 GetText::TextDomainManager.output_charset = 'UTF-8'
 
