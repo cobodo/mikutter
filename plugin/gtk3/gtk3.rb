@@ -383,17 +383,18 @@ Plugin.create :gtk3 do
     if widget && !widget.destroyed?
       if i_widget.is_a?(Plugin::GUI::Tab) && i_widget.parent
         pane = widgetof(i_widget.parent)
-        pane&.n_pages&.times do |pagenum|
-          if widget == pane.get_tab_label(pane.get_nth_page(pagenum))
-            Plugin.call(:rewind_window_order, i_widget.parent.parent)
-            pane.remove_page(pagenum)
-            break
-          end
+        page = pane&.each_pages&.find { |container| widget == pane.get_tab_label(container) }
+        if page
+          Plugin.call(:rewind_window_order, i_widget.parent.parent)
+          pane.remove_page(pane.page_num(page))
+          # Notebookから外しただけでは破棄されない。
+          # 破棄せずにGCに回収されると、GCの最中にdestroyシグナルのハンドラが呼ばれて、Rubyが異常終了する
+          page.destroy
         end
       else
         widget.parent&.remove(widget)
-        widget.destroy
       end
+      widget.destroy
     end
   end
 

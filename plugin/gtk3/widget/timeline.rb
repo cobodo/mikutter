@@ -20,6 +20,11 @@ module Plugin::Gtk3
         end
       end
 
+      # 破棄されたTimelineを、更新の対象から外す
+      def forget(timeline)
+        @instances&.delete(timeline)
+      end
+
       def miracle_painters_of(message)
         Enumerator.new do |yielder|
           @instances.each do |instance|
@@ -61,6 +66,7 @@ module Plugin::Gtk3
         end
       end
       ssc(:destroy) do
+        self.class.forget(self)
         @imaginary.destroy
       end
 
