@@ -9,6 +9,8 @@ require 'mui/gtk_photo_pixbuf'
 class Gdk::AnimatedImage
   # コマを切り替える間隔の下限（ミリ秒）。これより速い画像は、コマを飛ばして表示する
   MIN_INTERVAL = 50
+  # GdkPixbufに一度に渡すバイト数。大きなGIFをまとめて渡すと、読み込みに何十倍も時間がかかる
+  CHUNK_SIZE = 65_536
 
   class << self
     # ==== Args
@@ -27,6 +29,7 @@ class Gdk::AnimatedImage
   def initialize(photo)
     @waiting = {}
     @scaled = {}
+    @frames = []
     photo.download.next { |downloaded|
       load(downloaded.blob)
     }.trap { |err|
@@ -45,10 +48,7 @@ class Gdk::AnimatedImage
   def pixbuf(width:, height:)
     return unless @iter
     update
-    @scaled[[width, height]] ||= @iter.pixbuf.then do |frame|
-      scale = [width.fdiv(frame.width), height.fdiv(frame.height)].min
-      frame.scale_simple([(frame.width * scale).round, 1].max, [(frame.height * scale).round, 1].max, :bilinear)
-    end
+    @scaled[[width, height]] ||= scale_frame(width, height)
   end
 
   # 読み込み中なら、読み込みが終わったときに一度だけブロックを呼ぶ。
@@ -71,12 +71,28 @@ class Gdk::AnimatedImage
   def load_animation(blob)
     loader = GdkPixbuf::PixbufLoader.new
     begin
-      loader.write(blob)
+      0.step(blob.bytesize - 1, CHUNK_SIZE) { |offset| loader.write(blob.byteslice(offset, CHUNK_SIZE)) }
     ensure
       loader.close
     end
     animation = loader.animation
     animation unless animation.static_image?
+  end
+
+  def scale_frame(width, height)
+    frame = current_frame
+    scale = [width.fdiv(frame.width), height.fdiv(frame.height)].min
+    frame.scale_simple([(frame.width * scale).round, 1].max, [(frame.height * scale).round, 1].max, :bilinear)
+  end
+
+  # GdkPixbufは、一度返したPixbufを使い回す（GIFは全てのコマで、WebPは同じコマで）。
+  # Rubyのオブジェクトだけが先にGCされると、次に取得したときに解放済みのオブジェクトが返ってきて
+  # クラッシュすることがあるので、GdkPixbufが参照している間（ref_countが2以上の間）は保持しておく
+  def current_frame
+    @iter.pixbuf.tap do |frame|
+      @frames.select! { |kept| kept.ref_count > 1 }
+      @frames << frame unless @frames.any? { |kept| kept.equal?(frame) }
+    end
   end
 
   def update
