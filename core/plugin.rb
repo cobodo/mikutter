@@ -44,6 +44,7 @@ class Plugin < Pluggaloid::Plugin
   #   date :: Time イベントの発生した時刻
   #   service :: Service 関係するServiceオブジェクト
   #   related :: 自分に関係するかどうかのフラグ
+  #   past :: 以前に発生した通知を後から記録するなら真。一覧に追加するだけで、ユーザに知らせない
   def activity(kind, title, args={})
     Plugin.call(:modify_activity,
                 { plugin: self,

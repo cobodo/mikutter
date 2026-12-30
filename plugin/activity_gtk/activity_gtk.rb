@@ -55,6 +55,17 @@ Plugin.create(:activity_gtk) do
     }
   end
 
+  # 新しい順に並ぶように、行を追加する。
+  # 以前に発生した通知を後から受け取ることもあるので、先頭に追加するとは限らない
+  def insert_row(tree_model, created)
+    iter = tree_model.iter_first
+    while iter
+      return tree_model.insert_before(iter) if iter[Plugin::ActivityGtk::ActivityView::MODEL].created <= created
+      break unless iter.next!
+    end
+    tree_model.append
+  end
+
   activity_view = Plugin::ActivityGtk::ActivityView.new(self)
   activity_view_sw = Gtk::ScrolledWindow.new.add activity_view
   activity_description = Gtk::IntelligentTextview.new
@@ -124,7 +135,7 @@ Plugin.create(:activity_gtk) do
       model = Plugin::Activity::Activity.new(params)
       next if @contains_uris.include?(model.uri.to_s)
       @contains_uris << model.uri.to_s
-      iter = activity_view.model.prepend
+      iter = insert_row(activity_view.model, model.created)
       if model.icon
         iter[Plugin::ActivityGtk::ActivityView::ICON] = model.icon.load_pixbuf(width: 24, height: 24, &gen_icon_modifier(activity_view.model, model))
       end
@@ -133,6 +144,7 @@ Plugin.create(:activity_gtk) do
       iter[Plugin::ActivityGtk::ActivityView::DATE] = model.created.strftime('%Y/%m/%d %H:%M:%S')
       iter[Plugin::ActivityGtk::ActivityView::MODEL] = model
       iter[Plugin::ActivityGtk::ActivityView::URI] = model.uri.to_s
+      next if params[:past]
       if (UserConfig[:activity_show_timeline] || []).map(&:to_s).include?(model.kind)
         Plugin.call(:update, nil, [Mikutter::System::Message.new(description: model.description, source: model.plugin_slug.to_s, created: model.created)])
       end
