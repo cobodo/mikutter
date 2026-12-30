@@ -1,5 +1,13 @@
 Plugin.create(:mastodon_rest) do
   @generators = {} # world_hash => [Pluggaloid::StreamGenerator]
+  # Mastodonの通知の種類 => past_notificationsイベントに渡すkind
+  @notification_kinds = {
+    'favourite' => :favorite,
+    'reblog' => :share,
+    'mention' => :mention,
+    'quote' => :quoted,
+    'follow' => :followers_created
+  }.freeze
 
   subscribe(:mastodon_worlds__add).each do |new_world|
     generators = @generators[new_world.hash] = []
@@ -19,6 +27,7 @@ Plugin.create(:mastodon_rest) do
         generators << generate_stream(new_world.rest.list(list_id: l[:id].to_i, title: l[:title]))
       end
     }.terminate(_('Mastodon: リスト取得時にエラーが発生しました'))
+    watch_notifications(new_world, generators)
   end
 
   subscribe(:mastodon_worlds__delete).each do |lost_world|
@@ -56,6 +65,52 @@ Plugin.create(:mastodon_rest) do
         Delayer.new { raise err }
       end
     end
+  end
+
+  # 最近の通知を取得して、アクティビティに記録する。
+  # 新しい通知はストリーミングで届くが、起動する前や、接続が切れている間の通知はここで補う。
+  # _generators_ は、アカウントが削除されたことを知るために使う
+  def watch_notifications(world, generators)
+    Delayer::Deferred.next do
+      latest_id = nil
+      while @generators[world.hash].equal?(generators)
+        notifications = +fetch_notifications(world, latest_id)
+        break unless @generators[world.hash].equal?(generators)
+        unless notifications.empty?
+          latest_id = notifications.first[:id]
+          past = notifications.filter_map { |notification| past_notification(world, notification) }
+          Plugin.call(:past_notifications, world, past) unless past.empty?
+        end
+        +Delayer::Deferred.sleep(60 * UserConfig[:mastodon_rest_interval])
+      end
+    end.trap do |err|
+      Delayer.new { raise err }
+    end
+  end
+
+  # _latest_id_ より後に届いた通知を、新しい順に返す。取得できなければ空の配列
+  def fetch_notifications(world, latest_id)
+    Plugin::Mastodon::API.call(:get, world.domain, '/api/v1/notifications', world.access_token,
+                               limit: 40, **{ since_id: latest_id }.compact)
+      .next(&:value)
+      .terminate(_('Mastodon: 通知を取得できませんでした'))
+      .trap { [] }
+  end
+
+  # APIのレスポンスを、past_notificationsイベントに渡す形式に変換する
+  # ==== Return
+  # [Hash] past_notificationsイベントに渡す値
+  # [nil] アクティビティに記録しない通知
+  def past_notification(world, notification)
+    kind = @notification_kinds[notification[:type]]
+    return unless kind && notification[:account]
+    if kind != :followers_created
+      # 削除された投稿や、ミュートしているユーザの投稿はnilになる
+      message = notification[:status] && Plugin::Mastodon::Status.build(world.server, notification[:status])
+      return unless message
+    end
+    { kind:, user: Plugin::Mastodon::Account.new(notification[:account]), message:,
+      date: Time.iso8601(notification[:created_at]).localtime }
   end
 
   def query(connection_type)
