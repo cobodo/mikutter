@@ -57,7 +57,29 @@ module Plugin::MastodonSseStreaming
       self
     end
 
+    # 全てのハンドラを削除して、サーバとの接続を切る
+    def disconnect
+      @thread_lock.synchronize do
+        @connection.clear_handlers
+        terminate(@thread) if @thread
+        @thread = nil
+      end
+      self
+    end
+
     private
+
+    # 接続用Threadを終了させる。終了するまで待たずに戻る
+    def terminate(thread)
+      Thread.new do
+        loop do
+          # killするとソケットが閉じられずに残ってしまうので、例外を発生させて終了させる
+          thread.raise(NoHandlerExsitsError)
+          # ログの出力中などに例外が握りつぶされることがあるので、終了するまで繰り返す
+          break if thread.join(1)
+        end
+      end
+    end
 
     # Threadを作り、サーバへ接続する
     # 常に @thread_lock を取っている状態で呼び出すこと
@@ -67,12 +89,17 @@ module Plugin::MastodonSseStreaming
       @thread&.kill
       @thread = Thread.new do
         Thread.current.abort_on_exception = true
-        @connection.run
-      rescue NoHandlerExsitsError
-        @thread_lock.synchronize do
-          @thread = nil if Thread.current == @thread
-          notice "#{@connection_type} loses all handler. disconnect"
+        # 後始末をしている間は、disconnectによる例外を受け取らないようにする
+        Thread.handle_interrupt(NoHandlerExsitsError => :never) do
+          Thread.handle_interrupt(NoHandlerExsitsError => :immediate) { @connection.run }
+        rescue NoHandlerExsitsError
+          @thread_lock.synchronize do
+            @thread = nil if Thread.current == @thread
+            notice "#{@connection_type} loses all handler. disconnect"
+          end
         end
+      rescue NoHandlerExsitsError
+        # 後始末と同時にdisconnectが呼ばれた。既に終了しているので何もしなくてよい
       end
     end
   end

@@ -30,11 +30,22 @@ module Plugin::MastodonSseStreaming
       self
     end
 
+    # 全てのハンドラを削除する
+    def clear_handlers
+      @handler_lock.synchronize do
+        # 別のスレッドで列挙している途中かもしれないので、元のSetは変更しない
+        @handlers = Set[]
+      end
+      self
+    end
+
     # SSEの購読を開始する
     # 接続が切断されるまで戻らない
+    # @raises [NoHandlerExsitsError] Handlerが全て削除された
     def run
       no_mainthread
       @stream.to_enum.each do |(event, data)|
+        raise NoHandlerExsitsError if @handlers.empty?
         @handlers.each do |handler|
           handler.(event, data)
         rescue Pluggaloid::NoReceiverError
