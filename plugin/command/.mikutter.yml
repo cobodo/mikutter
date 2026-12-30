@@ -6,6 +6,8 @@ depends:
   - gui
   - uitranslator
   - skin
+  - spell
+  - world
 version: '1.0'
 author: toshi_a
 name: mikutter command

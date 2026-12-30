@@ -370,17 +370,11 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
   end
 
   def iob_retweet_clicked
-    world, = Plugin.filtering(:world_current, nil)
-    if Plugin[:miracle_painter].shared?(message, world)
-      retweet = message.retweeted_statuses.find(&:from_me?)
-      retweet&.destroy
-    else
-      Plugin[:miracle_painter].share(message, world)
-    end
+    Plugin.call(:toggle_share_request, message)
   end
 
   def iob_fav_clicked
-    message.favorite(!message.favorite?)
+    Plugin.call(:toggle_favorite_request, message)
   end
 
   def iob_etc_clicked; end

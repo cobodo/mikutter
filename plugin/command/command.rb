@@ -4,6 +4,47 @@ require_relative 'conditions'
 
 Plugin.create :command do
 
+  # 投稿に表示されたボタンなど、対応しているかを確かめずに押せる場所から、GUIプラグインが発生させるイベント。
+  # 選択中のWorldで、ふぁぼやリツイートをする。既にしていれば取り消す。できなければ、そのことを画面に表示する
+  # ==== Args
+  # [message] 対象の投稿
+  defevent :toggle_favorite_request, prototype: [Diva::Model]
+  defevent :toggle_share_request, prototype: [Diva::Model]
+
+  # 別のサービスの投稿でも、対応するspellがあれば操作できる（ActivityPubで連合している場合など）。
+  # そのため、Worldや投稿の種類ではなく、spellの有無で判断する
+  on_toggle_favorite_request do |message|
+    world, = Plugin.filtering(:world_current, nil)
+    if message.favorite?
+      message.favorite(false)
+    elsif favorite?(world, message)
+      message.favorite(true)
+    else
+      show_unsupported_dialog(_('選択中のアカウントでは、この投稿をふぁぼふぁぼできません。'), world)
+    end
+  end
+
+  on_toggle_share_request do |message|
+    world, = Plugin.filtering(:world_current, nil)
+    if shared?(world, message)
+      message.retweeted_statuses.find(&:from_me?)&.destroy
+    elsif share?(world, message)
+      share(world, message)
+    else
+      show_unsupported_dialog(_('選択中のアカウントでは、この投稿をリツイートできません。'), world)
+    end
+  end
+
+  # 続けて押されたときに、いくつも重ねて表示しない
+  def show_unsupported_dialog(text, world)
+    return if @unsupported_dialog
+    @unsupported_dialog = true
+    dialog(_('操作できません')) {
+      label text
+      label _('選択中のアカウント: %{title}') % { title: world.title } if world
+    }.next { @unsupported_dialog = false }.trap { @unsupported_dialog = false }
+  end
+
   on_gui_child_activated do |i_window, i_pane|
     if i_window.is_a?(Plugin::GUI::Window) and i_pane.is_a?(Plugin::GUI::Pane)
       last_active_pane[i_window.slug] = i_pane end end
