@@ -11,7 +11,7 @@ require 'mui/cairo_markup_generator'
 require 'mui/cairo_special_edge'
 require 'mui/gtk_photo_pixbuf'
 require_relative '../model/fold_toggle_note'
-require_relative 'emoji_animation'
+require_relative 'inline_animation'
 
 # Diva::Modelを表示するためのGtk::ListBoxRow。
 # 名前は言いたかっただけ。クラス名まで全てはつね色に染めて♪
@@ -64,7 +64,7 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
   include Gdk::TextSelector
   include Gdk::SubPartsHelper
   include Gdk::MarkupGenerator
-  include Plugin::Gtk3::EmojiAnimation
+  include Plugin::Gtk3::InlineAnimation
 
   WHITE = [1.0, 1.0, 1.0].freeze
   BLACK = [0.0, 0.0, 0.0].freeze
@@ -580,8 +580,8 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
 
   # アイコンのpixbufを返す
   def main_icon
-    w, h = ICON_SIZE
-    @main_icon ||= model.user.icon.load_pixbuf(width: Gdk.scale(w), height: Gdk.scale(h)) do |pb|
+    width, height = ICON_SIZE.map(&Gdk.method(:scale))
+    animated_icon_pixbuf(width:, height:) || @main_icon ||= model.user.icon.load_pixbuf(width:, height:) do |pb|
       @main_icon = pb
       queue_draw
     end
@@ -605,7 +605,7 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
   # Graphic Context にパーツを描画
   def render_to_context(context)
     render_background(context)
-    render_main_icon(context)
+    render_icon_with_animation(context) { |c| render_main_icon(c) }
     render_main_text(context)
     render_parts(context)
   end

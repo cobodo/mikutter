@@ -119,6 +119,7 @@ class UserConfig
 
     :miraclepainter_expand_custom_emoji => true,
     :miraclepainter_animate_custom_emoji => true,
+    :miraclepainter_animate_icon => false,
     :ui_scale => :auto,
 
     # URLをデフォルトブラウザで開く

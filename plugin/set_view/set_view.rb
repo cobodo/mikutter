@@ -55,6 +55,10 @@ Plugin::create(:set_view) do
       boolean(_('カスタム絵文字を動かす'), :miraclepainter_animate_custom_emoji).
         tooltip(_("アニメーションするカスタム絵文字を、タイムラインの本文で動かします。\n動きが気になるときや、動作が重いときは無効にしてください。"))
     end
+    settings _('ユーザのアイコン') do
+      boolean(_('アイコンを動かす'), :miraclepainter_animate_icon).
+        tooltip(_("アニメーションするアイコンを、タイムラインで動かします。"))
+    end
     settings _('選択中') do
       color _('背景色'), :mumble_selected_bg
     end

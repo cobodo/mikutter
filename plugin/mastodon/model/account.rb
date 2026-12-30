@@ -154,6 +154,15 @@ module Plugin::Mastodon
       }.first
     end
 
+    # アニメーションするアイコン。アニメーションしないならnil
+    def animated_icon
+      return if avatar == avatar_static
+      photo = Plugin.collect(:photo_filter, avatar_static, Pluggaloid::COLLECT).first
+      # プラグインが別の画像に差し替えているなら、そちらを優先する
+      return unless photo && Plugin.filtering(:miracle_icon_filter, photo)[0] == photo
+      Plugin.collect(:photo_filter, avatar, Pluggaloid::COLLECT).first
+    end
+
     def me?(world = Plugin.collect(:worlds))
       case world
       when Enumerable
