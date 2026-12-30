@@ -58,7 +58,8 @@ module Plugin::Activity
       elsif children.empty?
         '/' + SecureRandom.uuid
       else
-        children.inject('/'){|memo,child| memo + Digest::MD5.hexdigest(child.uri.to_s) + '/' }
+        # 同じユーザが同じ投稿をお気に入りに登録してシェアしたときなどに、別の通知だとわかるように、kindも含める
+        children.inject("/#{kind}/"){|memo,child| memo + Digest::MD5.hexdigest(child.uri.to_s) + '/' }
       end
     end
   end
