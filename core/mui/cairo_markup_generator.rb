@@ -3,6 +3,7 @@
 
 require 'gtk3'
 require 'lib/diva_hacks'
+require 'mui/cairo_emoji_shape'
 require 'mui/cairo_ruby_shape'
 
 module Pango
@@ -58,16 +59,16 @@ module Gdk::MarkupGenerator
   # [attr_list] Pango::AttrList
   # [note] Scoreの要素
   # [index] PLACEHOLDERの位置（バイト）
-  # [emoji_rect] 絵文字の領域(Pango::Rectangle)
+  # [emoji_rect] 正方形の絵文字の領域(Pango::Rectangle)。幅は画像の縦横比に合わせて変える
   # [font] ルビの親文字のフォント(Pango::FontDescription)
-  # [max_width] ルビの最大の幅（Pango単位）
+  # [max_width] ルビや絵文字の最大の幅（Pango単位）。制限しないなら負の数
   def self.insert_shape(attr_list, note, index, emoji_rect:, font:, max_width:)
     if note.respond_to?(:annotation)
       data = Gdk::RubyShape.of(note, font)
       rect = data.rectangle(max_width)
     else
-      data = note.inline_photo
-      rect = emoji_rect
+      data = Gdk::EmojiShape.of(note, emoji_rect.height / Pango::SCALE, max_width.negative? ? -1 : max_width / Pango::SCALE)
+      rect = Pango::Rectangle.new(emoji_rect.x, emoji_rect.y, data.width * Pango::SCALE, emoji_rect.height)
     end
     shape = Pango::AttrShape.new(rect, rect, data)
     shape.start_index = index
@@ -79,18 +80,22 @@ module Gdk::MarkupGenerator
   # ブロックは、画像の読み込みが終わって再描画が必要になったときに呼ばれる
   def self.render_shape(context, shape, &redraw)
     return unless shape.data
-    rect = shape.logical_rect
-    width = rect.width / Pango::SCALE
-    height = rect.height / Pango::SCALE
-    x, baseline = context.current_point
-    context.translate(x.round, (baseline + rect.y.fdiv(Pango::SCALE)).round)
+    move_to_shape(context, shape) => { width:, height: }
     if shape.data.is_a?(Gdk::RubyShape)
       shape.data.render(context, width)
-    else
-      context.set_source_pixbuf(shape.data.load_pixbuf(width:, height:, &redraw))
-      context.rectangle(0, 0, width, height)
-      context.fill
+    elsif (pixbuf = shape.data.pixbuf(&redraw))
+      Gdk::EmojiShape.draw(context, pixbuf, width, height)
     end
+  end
+
+  # insert_shape で確保した領域の左上に、 _context_ の原点を移動する
+  # ==== Return
+  # [Hash] 領域の寸法。キーは :width, :height (px)
+  def self.move_to_shape(context, shape)
+    rect = shape.logical_rect
+    x, baseline = context.current_point
+    context.translate(x.round, (baseline + rect.y.fdiv(Pango::SCALE)).round)
+    { width: rect.width / Pango::SCALE, height: rect.height / Pango::SCALE }
   end
 
   # _note_ のdecorationsに対応する装飾オブジェクトを、 _attr_list_ に加える

@@ -136,7 +136,7 @@ class Gtk::IntelligentTextview < Gtk::TextView
           photo = note.inline_photo
           font_size = tag_shell.font_desc.forecast_font_size
           start = pos.offset
-          pixbuf = photo.load_pixbuf(width: font_size, height: font_size) do |loaded_pixbuf|
+          pixbuf = photo.load_pixbuf(width: Gdk::EmojiShape.box_width(font_size), height: font_size) do |loaded_pixbuf|
             unless buffer.destroyed?
               insertion_start = buffer.get_iter_at(offset: start)
               buffer.delete(insertion_start, buffer.get_iter_at(offset: start+1))
