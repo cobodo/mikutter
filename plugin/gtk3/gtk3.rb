@@ -37,6 +37,13 @@ Plugin.create :gtk3 do
   @slug_dictionary = Plugin::Gtk3::SlugDictionary.new # widget_type => {slug => Gtk}
   @tabs_promise = {} # slug => Deferred
 
+  # アニメーションするかどうかは描画するときに決めるので、設定が変わったら表示中のものを描画し直す
+  on_userconfig_modify do |key, _|
+    if %i[miraclepainter_animate_icon miraclepainter_animate_custom_emoji].include?(key)
+      Gtk::Window.toplevels.each(&:queue_draw)
+    end
+  end
+
   # ウィンドウ作成。
   # PostBoxとか複数のペインを持つための処理が入るので、Gtk::MikutterWindowクラスを新設してそれを使う
   on_window_created do |i_window|
