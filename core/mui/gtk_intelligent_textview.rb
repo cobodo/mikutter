@@ -8,6 +8,8 @@ require 'gtk3'
 require 'uri'
 
 class Gtk::IntelligentTextview < Gtk::TextView
+  type_register
+
   extend Gem::Deprecate
 
   attr_accessor :fonts
@@ -65,6 +67,16 @@ class Gtk::IntelligentTextview < Gtk::TextView
   end
   alias :get_background :style_generator
   deprecate :get_background, "style_generator", 2017, 02
+
+  # override virtual function Gtk::Widget.get_preferred_width
+  # Gtk::TextViewは、表示中の最も長い行の幅を最小幅とするので、一度広がると縮まず、ウィンドウまで広げてしまう。
+  # 文字単位で折り返せるので、最小幅は要求しない。
+  # ==== Return
+  # [Array<Integer>] 最小幅と自然な幅
+  def virtual_do_get_preferred_width
+    natural, = create_pango_layout(buffer.text).pixel_size
+    [1, [natural + left_margin + right_margin, 1].max]
+  end
 
   # TODO プライベートにする
   def set_cursor(textview, cursor)

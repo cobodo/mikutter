@@ -132,7 +132,8 @@ Plugin.create :modelviewer do
         Plugin[:modelviewer].score_of(model_or_str),
       )
     else
-      Gtk::Label.new model_or_str.to_s
+      # Gtk::Labelは折り返さず、長い文字列がウィンドウを広げてしまう
+      ::Gtk::IntelligentTextview.new(model_or_str.to_s)
     end
   end
 
@@ -146,7 +147,7 @@ Plugin.create :modelviewer do
       label_header.halign = :end
 
       widget_content = cell_widget content
-      widget_content.halign = :start
+      widget_content.hexpand = true
 
       grid.attach_next_to label_header, nil, :bottom, 1, 1
       grid.attach_next_to widget_content, label_header, :right, 1, 1
