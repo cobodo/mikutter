@@ -89,6 +89,12 @@ Plugin.create(:mastodon_sse_streaming) do
   # 抽出タブで使われているかどうかに関わらず、通知を受信する
   def add_notification_handlers(connection_type)
     connection_pool(connection_type).add_handler(
+      Plugin::MastodonSseStreaming::Handler::Mention.new(
+        connection_type
+      ) do |message|
+        Plugin.call(:mention, connection_type.world, [message])
+      end
+    ).add_handler(
       Plugin::MastodonSseStreaming::Handler::Reblog.new(
         connection_type,
         &Plugin.method(:call).curry(3).(:share)
