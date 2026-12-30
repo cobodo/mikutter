@@ -118,6 +118,7 @@ class UserConfig
     :world_shifter_visibility => :auto,
 
     :miraclepainter_expand_custom_emoji => true,
+    :miraclepainter_animate_custom_emoji => true,
     :ui_scale => :auto,
 
     # URLをデフォルトブラウザで開く

@@ -17,6 +17,11 @@ module Plugin::Mastodon
       Plugin.collect(:photo_filter, static_url, Pluggaloid::COLLECT).first
     end
 
+    # アニメーションする画像。アニメーションしない絵文字ならnil
+    memoize def animated_photo
+      Plugin.collect(:photo_filter, url, Pluggaloid::COLLECT).first if url != static_url
+    end
+
     def path
       "/#{static_url.host}/#{shortcode}"
     end

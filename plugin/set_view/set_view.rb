@@ -52,6 +52,8 @@ Plugin::create(:set_view) do
     settings _('カスタム絵文字') do
       boolean(_('カスタム絵文字を表示する'), :miraclepainter_expand_custom_emoji).
         tooltip(_("本文にカスタム絵文字(Emoji Note)が含まれていれば、その画像を取得して表示します。\n無効にすれば、画像のダウンロードは発生せず代替テキストが表示されるので、そのぶん通信トラフィックを抑えることができます。"))
+      boolean(_('カスタム絵文字を動かす'), :miraclepainter_animate_custom_emoji).
+        tooltip(_("アニメーションするカスタム絵文字を、タイムラインの本文で動かします。\n動きが気になるときや、動作が重いときは無効にしてください。"))
     end
     settings _('選択中') do
       color _('背景色'), :mumble_selected_bg

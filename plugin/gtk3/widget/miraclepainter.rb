@@ -11,6 +11,7 @@ require 'mui/cairo_markup_generator'
 require 'mui/cairo_special_edge'
 require 'mui/gtk_photo_pixbuf'
 require_relative '../model/fold_toggle_note'
+require_relative 'emoji_animation'
 
 # Diva::Modelを表示するためのGtk::ListBoxRow。
 # 名前は言いたかっただけ。クラス名まで全てはつね色に染めて♪
@@ -63,6 +64,7 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
   include Gdk::TextSelector
   include Gdk::SubPartsHelper
   include Gdk::MarkupGenerator
+  include Plugin::Gtk3::EmojiAnimation
 
   WHITE = [1.0, 1.0, 1.0].freeze
   BLACK = [0.0, 0.0, 0.0].freeze
@@ -246,7 +248,7 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
     Gtk.render_frame style_context, context, x, y, w, h
     Gtk.render_background style_context, context, x, y, w, h
 
-    render_to_context(context)
+    render_with_animation(context) { |c| render_to_context(c) }
     # 描画してみたら確保されていた描画域の高さに過不足があった
     if forecast_height != allocation.height
       queue_resize
@@ -505,7 +507,7 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
       context.set_source_rgb(*htmlcolor2gdk(Plugin.filtering(:message_font_color, message, nil).last || BLACK))
 
       layout.context&.set_shape_renderer do |c, shape, _|
-        Gdk::MarkupGenerator.render_shape(c, shape) { queue_draw }
+        render_shape_with_animation(c, shape)
       end
       @main_message_height = layout.pixel_size[1]
     end
