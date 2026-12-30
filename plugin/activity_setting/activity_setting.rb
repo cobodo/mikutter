@@ -5,6 +5,7 @@ require 'typed-array'
 # アクティビティの設定の並び順
 UserConfig[:activity_kind_order] = nil unless UserConfig[:activity_kind_order].is_a? Array
 UserConfig[:activity_kind_order] ||= %w[
+  mention
   retweet
   quoted
   favorite

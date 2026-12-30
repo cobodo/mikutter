@@ -48,6 +48,48 @@ Plugin.create(:activity) do
                  children: [retweet.user, source, source.user]) }.terminate(_ 'リツイートソースが取得できませんでした') }
   end
 
+  # 他人の投稿がシェアされたことは、タイムラインを見ればわかる。
+  # 自分がシェアしたときは、過去の分もタイムラインを取得するたびにイベントが発生することがある。
+  # そのため、自分の投稿が他人にシェアされたときだけ通知する
+  on_share do |user, message|
+    next if !message.from_me? || user.me?
+    activity(:retweet, "#{message.user.idname}: #{message.to_s}",
+             description:(_("@%{user} がリツイートしました") % {user: user.idname} + "\n" +
+                          "@#{message.user.idname}: #{message.to_s}"),
+             icon: user.icon,
+             related: true,
+             children: [user, message, message.user])
+  end
+
+  # _messages_ は、 _world_ への返信や、 _world_ が宛先に含まれている投稿。
+  # シェアされたときもこのイベントが発生するが、on_shareで通知する
+  on_mention do |world, messages|
+    Plugin.filtering(:show_filter, messages.reject { |m| m.retweet? || m.from_me? }).first.each do |message|
+      activity(:mention, "#{message.user.idname}: #{message.to_s}",
+               description:(_("@%{user} からリプライが届きました") % {user: message.user.idname} + "\n" +
+                            "@#{message.user.idname}: #{message.to_s}"),
+               icon: message.user.icon,
+               date: message.created,
+               related: true,
+               service: world,
+               children: [message.user, message])
+    end
+  end
+
+  # _users_ は、 _world_ を新しくフォローしたユーザ
+  on_followers_created do |world, users|
+    # 複数のアカウントを使っているときに、どのアカウントがフォローされたかわかるようにする
+    followee = world.user_obj if world.respond_to?(:user_obj)
+    users.each do |user|
+      title = followee ? _("@%{user} が @%{followee} をフォローしました") % {user: user.idname, followee: followee.idname} : _("@%{user} にフォローされました") % {user: user.idname}
+      activity(:follow, title,
+               icon: user.icon,
+               related: true,
+               service: world,
+               children: [user, followee].compact)
+    end
+  end
+
   # _messages_ は、 _world_ の投稿を引用している投稿
   on_quoted do |world, messages|
     Plugin.filtering(:show_filter, messages).first.each do |message|
@@ -61,6 +103,7 @@ Plugin.create(:activity) do
     end
   end
 
+  defactivity :mention, _("リプライ")
   defactivity :retweet, _("リツイート")
   defactivity :quoted, _("引用")
   defactivity :favorite, _("ふぁぼ")
