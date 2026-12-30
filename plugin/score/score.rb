@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 require_relative 'model/emoji_note'
+require_relative 'model/hyper_link_emoji_note'
 require_relative 'model/hyper_link_note'
 require_relative 'model/ruby_note'
 require_relative 'model/text_note'
@@ -16,12 +17,14 @@ Plugin.create(:score) do
     Plugin::Score.score_by_score(model)
   end
 
-  intent Plugin::Score::HyperLinkNote, label: 'Link Text' do |intent_token|
-    forward_to = intent_token.model.reference
-    if forward_to
-      Plugin.call(:open, forward_to)
-    else
-      intent_token.forward
+  [Plugin::Score::HyperLinkNote, Plugin::Score::HyperLinkEmojiNote].each do |model|
+    intent model, label: 'Link Text' do |intent_token|
+      forward_to = intent_token.model.reference
+      if forward_to
+        Plugin.call(:open, forward_to)
+      else
+        intent_token.forward
+      end
     end
   end
 

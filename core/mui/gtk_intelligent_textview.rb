@@ -141,18 +141,15 @@ class Gtk::IntelligentTextview < Gtk::TextView
               insertion_start = buffer.get_iter_at(offset: start)
               buffer.delete(insertion_start, buffer.get_iter_at(offset: start+1))
               buffer.insert(insertion_start, loaded_pixbuf)
+              apply_open_tag(note, index, start, start + 1)
             end
           end
           buffer.insert(pos, pixbuf)
+          apply_open_tag(note, index, start, start + 1)
         when clickable?(note)
-          tagname = "tag#{index}"
-          create_tag_ifnecessary(tagname, buffer,
-                                 ->(_tagname, _textview){
-                                   Plugin.call(:open, note)
-                                 }, nil)
           start = pos.offset
           buffer.insert(pos, note.description)
-          buffer.apply_tag(tagname, buffer.get_iter_at(offset: start), pos)
+          apply_open_tag(note, index, start, pos.offset)
           decoration_tags(note).each { |tag| buffer.apply_tag(tag, buffer.get_iter_at(offset: start), pos) }
         else
           buffer.insert(pos, note.description, { tags: ['shell', *decoration_tags(note)] })
@@ -161,6 +158,17 @@ class Gtk::IntelligentTextview < Gtk::TextView
     end
     set_events(tag_shell)
     self
+  end
+
+  # _note_ を開くことができるなら、 _first_ 文字目から _last_ 文字目の前までをクリックしたときに開くようにする
+  def apply_open_tag(note, index, first, last)
+    return unless clickable?(note)
+    tagname = "tag#{index}"
+    create_tag_ifnecessary(tagname, buffer,
+                           ->(_tagname, _textview){
+                             Plugin.call(:open, note)
+                           }, nil)
+    buffer.apply_tag(tagname, buffer.get_iter_at(offset: first), buffer.get_iter_at(offset: last))
   end
 
   DECORATION_TAGS = {

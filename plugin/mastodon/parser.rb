@@ -77,27 +77,36 @@ module Plugin::Mastodon::Parser
       score << Plugin::Score::TextNote.new(description: "\n" + y.join("\n"))
     end
 
-    score = score.flat_map do |note|
-      if !note.is_a?(Plugin::Score::TextNote)
-        [note]
-      else
-        emoji_score = Enumerator.new{|y|
-          dictate_emoji(note.description, emojis, y, decorations: note.decorations)
-        }.first.to_a
-        if emoji_score.size > 0
-          emoji_score
-        else
-          [note]
-        end
-      end
-    end
-
     description = score.inject('') do |acc, note|
       desc = note.is_a?(Plugin::Score::HyperLinkNote) ? note.uri.to_s : note.description
       acc + desc
     end
 
+    score = score.flat_map do |note|
+      case note
+      when Plugin::Score::TextNote, Plugin::Score::HyperLinkNote
+        emoji_score = Enumerator.new{|y|
+          dictate_emoji(note.description, emojis, y, decorations: note.decorations)
+        }.first
+        next [note] unless emoji_score
+        note.is_a?(Plugin::Score::HyperLinkNote) ? link_score(note, emoji_score) : emoji_score
+      else
+        [note]
+      end
+    end
+
     [description, score]
+  end
+
+  # _link_ の文字列を分割した _score_ を、どこを選んでも _link_ と同じものが開くようにする
+  def self.link_score(link, score)
+    score.map do |note|
+      if note.is_a?(Plugin::Score::TextNote)
+        Plugin::Score::HyperLinkNote.new(**link.to_h, description: note.description, mastodon_link_attr: link[:mastodon_link_attr])
+      else
+        Plugin::Score::HyperLinkEmojiNote.new(emoji: note, uri: link.uri, reference: link.reference)
+      end
+    end
   end
 
   # 与えられたテキスト断片に対し、emojisでEmojiを置換するscoreを返します。
@@ -106,15 +115,7 @@ module Plugin::Mastodon::Parser
       shortcode = ":#{emoji.shortcode}:"
       fragments.flat_map{|fragment|
         if fragment.is_a?(String)
-          if fragment === shortcode
-            [emoji]
-          else
-            sub_fragments = fragment.split(shortcode).flat_map{|str|
-              [str, emoji]
-            }
-            sub_fragments.pop unless fragment.end_with?(shortcode)
-            sub_fragments
-          end
+          fragment.split(shortcode, -1).flat_map { |str| [str, emoji] }[0...-1].reject { |chunk| chunk == '' }
         else
           [fragment]
         end
