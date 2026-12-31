@@ -351,6 +351,20 @@ class Cairo::Context
 end
 
 class Pango::FontDescription
+  # 設定で選ばれたフォントに含まれない文字も表示できるように、他のフォントを後ろに補ったものを返す。
+  # 環境によっては、Pangoは指定されたフォント以外をほとんど探さないので、
+  # 補うフォントの名前を、fallback_font_familiesフィルタで配列に追加できる
+  # ==== Args
+  # [font] フォントを表す文字列。"Sans 10" など
+  # ==== Return
+  # [Pango::FontDescription]
+  def self.with_fallback(font)
+    new(font).tap do |fd|
+      families = Plugin.filtering(:fallback_font_families, []).first
+      fd.family = [fd.family, *families].compact.join(',') unless families.empty?
+    end
+  end
+
   # 絵文字を描画する時の一辺の大きさを返す
   # ==== Args
   # [font] font description

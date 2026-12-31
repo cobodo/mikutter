@@ -113,10 +113,14 @@ class Gtk::IntelligentTextview < Gtk::TextView
 
   def fonts2tags(fonts)
     tags = Hash.new
-    tags['font'] = UserConfig[fonts['font']] if fonts.has_key?('font')
+    tags['font'] = font_name(fonts) if fonts.has_key?('font')
     if fonts.has_key?('foreground')
       tags['foreground_gdk'] = Gdk::Color.new(*UserConfig[fonts['foreground']]) end
     tags
+  end
+
+  def font_name(fonts)
+    Pango::FontDescription.with_fallback(UserConfig[fonts['font']]).to_s
   end
 
   def gen_body(msg, fonts={})
@@ -192,8 +196,8 @@ class Gtk::IntelligentTextview < Gtk::TextView
   def set_events(tag_shell)
     self.signal_connect('realize'){ bg_modifier }
     self.signal_connect('visibility-notify-event'){
-      if fonts['font'] and tag_shell.font != UserConfig[fonts['font']]
-        tag_shell.font = UserConfig[fonts['font']] end
+      if fonts['font'] and tag_shell.font != font_name(fonts)
+        tag_shell.font = font_name(fonts) end
       if fonts['foreground'] and tag_shell.foreground_gdk.to_s != UserConfig[fonts['foreground']]
         tag_shell.foreground_gdk = Gdk::Color.new(*UserConfig[fonts['foreground']]) end
       false }

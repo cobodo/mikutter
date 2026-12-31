@@ -400,7 +400,7 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
   @@font_description = Hash.new { |h, k| h[k] = {} } # {scale => {font => FontDescription}}
   def font_description(font)
     @@font_description[Gdk.scale(0xffff)][font] ||=
-      Pango::FontDescription.new(font).tap { |fd| fd.size = Gdk.scale(fd.size) }
+      Pango::FontDescription.with_fallback(font).tap { |fd| fd.size = Gdk.scale(fd.size) }
   end
 
   def forecast_height
