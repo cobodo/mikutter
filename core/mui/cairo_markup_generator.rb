@@ -33,6 +33,9 @@ end
 
 module Gdk::MarkupGenerator
   QUOTE_ALPHA = 0xffff * 6 / 10
+  SCALE_RANGE = (0.3..6.0) # 文字の大きさの倍率として使える範囲
+  MIN_CONTRAST = 3.0 # 文字色と背景色のコントラスト比がこれより小さければ、背景色を調整する
+  READABLE_BACKGROUNDS = ['#ffffff', '#222222'].freeze # 調整するときに使う背景色
   PLACEHOLDER = '.' # 図形として描画するNoteの代わりに、Pango::Layoutへ渡す文字
 
   # _note_ を、文字列ではなく図形（絵文字やルビ）として描画するなら真を返す。
@@ -63,12 +66,14 @@ module Gdk::MarkupGenerator
   # [font] ルビの親文字のフォント(Pango::FontDescription)
   # [max_width] ルビや絵文字の最大の幅（Pango単位）。制限しないなら負の数
   def self.insert_shape(attr_list, note, index, emoji_rect:, font:, max_width:)
+    scale = scale_of(note)
     if note.respond_to?(:annotation)
       data = Gdk::RubyShape.of(note, font)
       rect = data.rectangle(max_width)
     else
-      data = Gdk::EmojiShape.of(note, emoji_rect.height / Pango::SCALE, max_width.negative? ? -1 : max_width / Pango::SCALE)
-      rect = Pango::Rectangle.new(emoji_rect.x, emoji_rect.y, data.width * Pango::SCALE, emoji_rect.height)
+      height = (emoji_rect.height * scale).round
+      data = Gdk::EmojiShape.of(note, height / Pango::SCALE, max_width.negative? ? -1 : max_width / Pango::SCALE)
+      rect = Pango::Rectangle.new(emoji_rect.x, (emoji_rect.y * scale).round, data.width * Pango::SCALE, height)
     end
     shape = Pango::AttrShape.new(rect, rect, data)
     shape.start_index = index
@@ -104,16 +109,24 @@ module Gdk::MarkupGenerator
   # [note] Scoreの要素
   # [start_index] 装飾を開始する位置（バイト）
   # [end_index] 装飾を終了する位置（バイト）
-  def self.insert_decorations(attr_list, note, start_index, end_index)
+  # [font] 周りの文字のフォント(Pango::FontDescription)。書体を変えたときに、足りない文字を補う
+  # [background] 背景色。赤、緑、青（0.0..1.0）の配列。指定すると、見えにくい文字色のときに背景色を調整する
+  def self.insert_decorations(attr_list, note, start_index, end_index, font: nil, background: nil)
     return unless note.respond_to?(:decorations)
-    note.decorations.to_a.each do |decoration|
-      attr = case decoration
+    [*note.decorations, *readable_background(note, background)].each do |decoration|
+      name, value = decoration.split(':', 2)
+      attr = case name
              when 'bold' then Pango::AttrWeight.new(Pango::Weight::BOLD)
              when 'italic' then Pango::AttrStyle.new(Pango::Style::ITALIC)
              when 'underline' then Pango::AttrUnderline.new(Pango::Underline::SINGLE)
              when 'strike' then Pango::AttrStrikethrough.new(true)
-             when 'code' then Pango::AttrFamily.new('Monospace')
+             when 'code' then Pango::AttrFamily.new(font_family('monospace', font))
              when 'quote' then Pango::AttrForegroundAlpha.new(QUOTE_ALPHA)
+             when 'alpha' then Pango::AttrForegroundAlpha.new((value.to_f.clamp(0.1, 1.0) * 0xffff).round)
+             when 'color' then rgb(value)&.then { |color| Pango::AttrForeground.new(*color) }
+             when 'background' then rgb(value)&.then { |color| Pango::AttrBackground.new(*color) }
+             when 'scale' then Pango::AttrScale.new(scale_of(note))
+             when 'font' then Pango::AttrFamily.new(font_family(value, font))
              end
       next unless attr
       attr.start_index = start_index
@@ -122,10 +135,67 @@ module Gdk::MarkupGenerator
     end
   end
 
+  # _note_ の文字の大きさを、周りの文字に対する倍率で返す
+  # ==== Return
+  # [Float]
+  def self.scale_of(note)
+    return 1.0 unless note.respond_to?(:decorations)
+    value = note.decorations.to_a.find { |decoration| decoration.start_with?('scale:') }&.delete_prefix('scale:').to_f
+    value.positive? ? value.clamp(SCALE_RANGE) : 1.0
+  end
+
+  # 「#rrggbb」を、Pangoの色に変換する
+  # ==== Return
+  # [Array<Integer>] 赤、緑、青（0..65535）
+  # [nil] 正しい形式ではない
+  def self.rgb(color)
+    color.delete_prefix('#').scan(/../).map { |c| c.hex * 0x101 } if color&.match?(/\A#\h{6}\z/)
+  end
+
+  # _note_ の文字色が _background_ の上では見えにくいとき、代わりに使う背景色の装飾を返す。
+  # 背景色も指定されていれば、それを優先する
+  # ==== Args
+  # [note] Scoreの要素
+  # [background] 背景色。赤、緑、青（0.0..1.0）の配列
+  # ==== Return
+  # [String] 「background:#rrggbb」
+  # [nil] 調整する必要がない
+  def self.readable_background(note, background)
+    return unless background && note.respond_to?(:decorations)
+    decorations = note.decorations.to_a
+    return if decorations.any? { |decoration| decoration.start_with?('background:') }
+    color = rgb(decorations.find { |decoration| decoration.start_with?('color:') }&.delete_prefix('color:'))&.map { |c| c.fdiv(0xffff) }
+    return if !color || contrast(color, background) >= MIN_CONTRAST
+    "background:#{READABLE_BACKGROUNDS.max_by { |candidate| contrast(color, rgb(candidate).map { |c| c.fdiv(0xffff) }) }}"
+  end
+
+  # 2つの色のコントラスト比（1.0..21.0）を、WCAGの計算方法で求める
+  def self.contrast(*colors)
+    dark, light = colors.map { |color|
+      color.map { |c| c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055)**2.4 }.zip([0.2126, 0.7152, 0.0722]).sum { |c, weight| c * weight }
+    }.sort
+    (light + 0.05) / (dark + 0.05)
+  end
+
+  # 書体に対応するフォントの名前を返す。
+  # フォントは、font_family_of_genericフィルタで変更できる
+  # ==== Args
+  # [generic] 書体。serif, monospace, cursive, fantasy, emoji, mathのいずれか
+  # [font] 周りの文字のフォント(Pango::FontDescription)。含まれない文字を補うために使う
+  # ==== Return
+  # [String] カンマで区切られたフォントの名前
+  def self.font_family(generic, font = nil)
+    families = Plugin.filtering(:font_family_of_generic, generic, [generic.capitalize]).last
+    base = font&.family&.split(',') || Plugin.filtering(:fallback_font_families, []).first
+    (families | base).join(',')
+  end
+
   # 表示する際に本文に適用すべき装飾オブジェクトを作成する
+  # ==== Args
+  # [background] 背景色。insert_decorationsを参照
   # ==== Return
   # Pango::AttrList 本文に適用する装飾
-  def description_attr_list(attr_list=Pango::AttrList.new, emoji_height: 24, pango_context: nil, max_width: -1)
+  def description_attr_list(attr_list=Pango::AttrList.new, emoji_height: 24, pango_context: nil, max_width: -1, background: nil)
     descent = 0
     if pango_context
       metrics = pango_context.get_metrics(pango_context.font_description, pango_context.language)
@@ -146,7 +216,7 @@ module Gdk::MarkupGenerator
         underline.end_index = end_index
         attr_list.insert(underline)
       end
-      Gdk::MarkupGenerator.insert_decorations(attr_list, note, start_index, end_index)
+      Gdk::MarkupGenerator.insert_decorations(attr_list, note, start_index, end_index, font: pango_context&.font_description, background:)
       end_index
     }
     attr_list

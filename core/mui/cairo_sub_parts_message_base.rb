@@ -497,7 +497,7 @@ class Gdk::SubPartsMessageBase < Gdk::SubParts
           emoji_rect: Pango::Rectangle.new(0, y, height, height), font: pango_context&.font_description, max_width:
         )
       end
-      Gdk::MarkupGenerator.insert_decorations(attr_list, note, start_index, end_index)
+      Gdk::MarkupGenerator.insert_decorations(attr_list, note, start_index, end_index, font: pango_context&.font_description, background: background_color(message))
       end_index
     }
     attr_list

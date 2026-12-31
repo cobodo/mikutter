@@ -59,12 +59,16 @@ module Gdk
 
     def textselector_attr_list(attr_list=Pango::AttrList.new)
       if textselector_range
-        bg = ::Pango::AttrBackground.new(*BLACK)
-        fg = ::Pango::AttrForeground.new(*WHITE)
-        bg.start_index = fg.start_index = plain_description[0...textselector_range.first].bytesize
-        bg.end_index = fg.end_index = plain_description[0...textselector_range.last].bytesize
-        attr_list.insert(bg)
-        attr_list.insert(fg)
+        first, last = [textselector_range.first, textselector_range.last].map { |index| plain_description[0...index].bytesize }
+        # 後ろから始まる装飾のほうが優先されるので、本文に付いている色より優先されるように、Noteごとに分ける
+        ends = score.inject([0]) { |result, note| result << result.last + Gdk::MarkupGenerator.text_of(note).bytesize }
+        [first, *ends.select { |index| index.between?(first + 1, last - 1) }, last].each_cons(2) do |start_index, end_index|
+          [::Pango::AttrBackground.new(*BLACK), ::Pango::AttrForeground.new(*WHITE), ::Pango::AttrForegroundAlpha.new(0xffff)].each do |attr|
+            attr.start_index = start_index
+            attr.end_index = end_index
+            attr_list.insert(attr)
+          end
+        end
       end
       attr_list
     end

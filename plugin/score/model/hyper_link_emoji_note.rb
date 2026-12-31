@@ -9,6 +9,7 @@ module Plugin::Score
     field.has :emoji, Diva::Model, required: true # inline_photoメソッドを持つModel
     field.uri :uri, required: true
     field.has :reference, Diva::Model, required: false
+    field.has :decorations, [:string] # TextNoteのdecorationsと同じ
 
     def description
       emoji.description

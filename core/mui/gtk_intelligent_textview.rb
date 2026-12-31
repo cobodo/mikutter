@@ -138,7 +138,7 @@ class Gtk::IntelligentTextview < Gtk::TextView
         case
         when UserConfig[:miraclepainter_expand_custom_emoji] && note.respond_to?(:inline_photo)
           photo = note.inline_photo
-          font_size = tag_shell.font_desc.forecast_font_size
+          font_size = (tag_shell.font_desc.forecast_font_size * Gdk::MarkupGenerator.scale_of(note)).round
           start = pos.offset
           pixbuf = photo.load_pixbuf(width: Gdk::EmojiShape.box_width(font_size), height: font_size) do |loaded_pixbuf|
             unless buffer.destroyed?
@@ -180,16 +180,40 @@ class Gtk::IntelligentTextview < Gtk::TextView
     'italic' => { 'style' => Pango::Style::ITALIC },
     'underline' => { 'underline' => Pango::Underline::SINGLE },
     'strike' => { 'strikethrough' => true },
-    'code' => { 'family' => 'Monospace' },
   }.freeze
 
   # _note_ のdecorationsに対応するTextTagの名前を返す。TextTagがなければ作る
   def decoration_tags(note)
     return [] unless note.respond_to?(:decorations)
-    (note.decorations.to_a & DECORATION_TAGS.keys).map do |decoration|
-      "decoration-#{decoration}".tap do |name|
-        buffer.create_tag(name, DECORATION_TAGS[decoration]) unless buffer.tag_table.lookup(name)
-      end
+    [*note.decorations, *Gdk::MarkupGenerator.readable_background(note, theme_background)].filter_map do |decoration|
+      name = "decoration-#{decoration}"
+      next name if buffer.tag_table.lookup(name)
+      properties = decoration_properties(decoration, note) or next
+      buffer.create_tag(name, properties)
+      name
+    end
+  end
+
+  # このウィジェットの後ろに見える背景色。背景は透明なので、GTKのテーマの色を返す
+  # ==== Return
+  # [Array<Float>] 赤、緑、青（0.0..1.0）
+  def theme_background
+    found, color = style_context.lookup_color('theme_bg_color')
+    found ? [color.red, color.green, color.blue] : [1.0, 1.0, 1.0]
+  end
+
+  # ==== Return
+  # [Hash] decorationに対応する、TextTagのプロパティ
+  # [nil] 対応していない装飾
+  def decoration_properties(decoration, note)
+    name, value = decoration.split(':', 2)
+    case name
+    when 'code' then { 'family' => Gdk::MarkupGenerator.font_family('monospace') }
+    when 'font' then { 'family' => Gdk::MarkupGenerator.font_family(value) }
+    when 'scale' then { 'scale' => Gdk::MarkupGenerator.scale_of(note) }
+    when 'color' then { 'foreground' => value } if Gdk::MarkupGenerator.rgb(value)
+    when 'background' then { 'background' => value } if Gdk::MarkupGenerator.rgb(value)
+    else DECORATION_TAGS[name]
     end
   end
 
@@ -207,6 +231,8 @@ class Gtk::IntelligentTextview < Gtk::TextView
   end
 
   def create_tag_ifnecessary(tagname, buffer, leftclick, rightclick)
+    existing = buffer.tag_table.lookup(tagname)
+    return existing if existing
     tag = buffer.create_tag(tagname, "underline" => Pango::Underline::SINGLE)
     tag.signal_connect('event'){ |this, textview, event, iter|
       result = false

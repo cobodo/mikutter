@@ -18,10 +18,11 @@ class Gdk::RubyShape
   end
 
   def initialize(note, font)
+    annotation_size = (font.size * SCALE * Gdk::MarkupGenerator.scale_of(note)).round
     attr_list = Pango::AttrList.new
-    Gdk::MarkupGenerator.insert_decorations(attr_list, note, 0, note.base.bytesize)
+    Gdk::MarkupGenerator.insert_decorations(attr_list, note, 0, note.base.bytesize, font:)
     @base = layout(note.base, font, attr_list)
-    @annotation = layout(note.annotation, font.dup.tap { |fd| fd.size = (font.size * SCALE).round })
+    @annotation = layout(note.annotation, font.dup.tap { |fd| fd.size = annotation_size })
     @width = [@base, @annotation].map { |l| l.pixel_size[0] }.max
     @base_y = @annotation.pixel_size[1]
     @height = @base_y + @base.pixel_size[1]

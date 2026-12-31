@@ -61,6 +61,8 @@ module Plugin::Score
     score.map do |note|
       if plain?(note)
         Plugin::Score::TextNote.new(description: note.description, decorations:)
+      elsif note.respond_to?(:inline_photo) && !note.respond_to?(:decorations)
+        Plugin::Score::DecoratedEmojiNote.new(emoji: note, decorations:)
       else
         note
       end
