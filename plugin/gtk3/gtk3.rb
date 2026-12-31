@@ -68,7 +68,9 @@ Plugin.create :gtk3 do
     window.ssc(:event) do |t_window, event|
       if event.is_a? Gdk::EventConfigure
         geometry = (UserConfig[:windows_geometry] || {}).melt
-        size = t_window.window.geometry[2, 2]
+        # t_window.windowの大きさは、Waylandではウィンドウの影やタイトルバーを含むので、
+        # 復元するときにset_default_sizeへ渡すと、起動するたびに大きくなってしまう
+        size = t_window.size
         position = t_window.position
         modified = false
         if geometry&.dig(i_window.slug).is_a?(Hash)
