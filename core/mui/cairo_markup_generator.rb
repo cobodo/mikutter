@@ -180,7 +180,7 @@ module Gdk::MarkupGenerator
   # 書体に対応するフォントの名前を返す。
   # フォントは、font_family_of_genericフィルタで変更できる
   # ==== Args
-  # [generic] 書体。serif, monospace, cursive, fantasy, emoji, mathのいずれか
+  # [generic] 書体。sans-serif, serif, monospace, cursive, fantasy, emoji, mathのいずれか
   # [font] 周りの文字のフォント(Pango::FontDescription)。含まれない文字を補うために使う
   # ==== Return
   # [String] カンマで区切られたフォントの名前

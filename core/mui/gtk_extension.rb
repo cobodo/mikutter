@@ -351,17 +351,26 @@ class Cairo::Context
 end
 
 class Pango::FontDescription
+  # フォントの名前として指定できる書体と、font_family_of_genericフィルタに渡す名前
+  GENERIC_FAMILIES = { 'sans' => 'sans-serif', 'sans-serif' => 'sans-serif', 'serif' => 'serif', 'monospace' => 'monospace' }.freeze
+  private_constant :GENERIC_FAMILIES
+
   # 設定で選ばれたフォントに含まれない文字も表示できるように、他のフォントを後ろに補ったものを返す。
   # 環境によっては、Pangoは指定されたフォント以外をほとんど探さないので、
-  # 補うフォントの名前を、fallback_font_familiesフィルタで配列に追加できる
+  # 補うフォントの名前を、fallback_font_familiesフィルタで配列に追加できる。
+  # Sansなど、書体だけが指定されていれば、font_family_of_genericフィルタで選ばれたフォントを使う
   # ==== Args
   # [font] フォントを表す文字列。"Sans 10" など
   # ==== Return
   # [Pango::FontDescription]
   def self.with_fallback(font)
     new(font).tap do |fd|
-      families = Plugin.filtering(:fallback_font_families, []).first
-      fd.family = (fd.family.to_s.split(',') | families).join(',') unless families.empty?
+      specified = fd.family.to_s.split(',').flat_map do |family|
+        generic = GENERIC_FAMILIES[family.strip.downcase]
+        generic ? Plugin.filtering(:font_family_of_generic, generic, [family]).last : family
+      end
+      families = specified | Plugin.filtering(:fallback_font_families, []).first
+      fd.family = families.join(',') unless families.empty?
     end
   end
 
