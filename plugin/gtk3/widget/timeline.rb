@@ -78,6 +78,15 @@ module Plugin::Gtk3
         sw.add @listbox
       end
       add @scrolled_window
+
+      @anchors = []
+      @scrolled_window.vadjustment.ssc(:value_changed) { remember_anchors }
+      # 配置し直された後、描画される前に呼ばれる
+      @listbox.ssc(:size_allocate) do
+        restore_anchor
+        remember_anchors
+        false
+      end
     end
 
     def order=(order)
@@ -197,7 +206,50 @@ module Plugin::Gtk3
       @uri_mp_dict[message.uri.to_s]
     end
 
+    # スクロールしている間、画面上の位置を変えないようにするメッセージ。
+    # offsetは、表示されている範囲の上端から、メッセージの上端までの距離
+    Anchor = Data.define(:uri, :order, :offset)
+    private_constant :Anchor
+
     private
+
+    # 今見えているメッセージの位置を覚える。一番上までスクロールしていれば、新しいメッセージが見えるように、何も覚えない。
+    # 基準にするのは上端が見えている最初のメッセージで、それがなくなったら次のものを使う
+    def remember_anchors
+      adjustment = @scrolled_window.vadjustment
+      # 行が増減してから配置し直されるまでの間に、GTKがスクロール位置を調整することがある。そのときの位置は覚えない
+      return unless adjustment.upper.to_i == @listbox.allocated_height
+      top = adjustment.value
+      return @anchors = [] if top <= adjustment.lower
+      cut, whole = visible_rows(top, top + adjustment.page_size).partition { |row| row.allocation.y < top }
+      @anchors = [*whole, *cut].map do |row|
+        Anchor.new(uri: row.model.uri.to_s, order: @order.(row.model), offset: row.allocation.y - top)
+      end
+    end
+
+    # 覚えておいたメッセージが元の位置に表示されるように、スクロール位置を変える
+    def restore_anchor
+      @anchors.each do |anchor|
+        row = @uri_mp_dict[anchor.uri]
+        # 並び順が変わったメッセージは、離れた場所に移動しているかもしれない
+        next unless row && @order.(row.model) == anchor.order
+        position = row.allocation.y - anchor.offset
+        adjustment = @scrolled_window.vadjustment
+        adjustment.value = position unless adjustment.value == position
+        break
+      end
+    end
+
+    def visible_rows(top, bottom)
+      row = @listbox.get_row_at_y(top.to_i)
+      rows = []
+      while row && row.allocation.y < bottom
+        # まだ配置されていない行は飛ばす
+        rows << row if row.allocation.y + row.allocated_height > top
+        row = @listbox.get_row_at_index(row.index + 1)
+      end
+      rows
+    end
 
     def add_row(message)
       row = MiraclePainter.new(message)
