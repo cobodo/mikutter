@@ -443,6 +443,18 @@ unless Kernel.const_defined?(:GdkPixbuf)
   end
 end
 
+# 大きなGIFを一度に渡すと、GdkPixbufは残りのデータを詰め直すコピーを何度も繰り返し、
+# 終わるまで何分も画面が固まることがある。少しずつ渡せばすぐに終わる
+module GdkPixbufLoaderChunkedWrite
+  CHUNK_SIZE = 65_536
+
+  def write(data)
+    return super if data.bytesize <= CHUNK_SIZE
+    0.step(data.bytesize - 1, CHUNK_SIZE).all? { |offset| super(data.byteslice(offset, CHUNK_SIZE)) }
+  end
+end
+GdkPixbuf::PixbufLoader.prepend(GdkPixbufLoaderChunkedWrite)
+
 module MUI
   Skin = ::Skin
 
