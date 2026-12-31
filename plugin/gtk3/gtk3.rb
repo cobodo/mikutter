@@ -37,6 +37,13 @@ Plugin.create :gtk3 do
   @slug_dictionary = Plugin::Gtk3::SlugDictionary.new # widget_type => {slug => Gtk}
   @tabs_promise = {} # slug => Deferred
 
+  # ボタンやプロフィールなど、フォントを設定できない場所で使われる標準のフォントでも、含まれない文字を表示できるようにする
+  on_boot do
+    settings = Gtk::Settings.default
+    font = Pango::FontDescription.with_fallback(settings.gtk_font_name).to_s
+    settings.gtk_font_name = font if font != settings.gtk_font_name
+  end
+
   # アニメーションするかどうかは描画するときに決めるので、設定が変わったら表示中のものを描画し直す
   on_userconfig_modify do |key, _|
     if %i[miraclepainter_animate_icon miraclepainter_animate_custom_emoji].include?(key)

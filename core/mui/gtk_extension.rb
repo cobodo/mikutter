@@ -361,7 +361,7 @@ class Pango::FontDescription
   def self.with_fallback(font)
     new(font).tap do |fd|
       families = Plugin.filtering(:fallback_font_families, []).first
-      fd.family = [fd.family, *families].compact.join(',') unless families.empty?
+      fd.family = (fd.family.to_s.split(',') | families).join(',') unless families.empty?
     end
   end
 
