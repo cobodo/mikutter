@@ -10,6 +10,7 @@ module Plugin::Settings
     :photoselect,
     :commandselect,
     :font,
+    :fontfamily,
     :select,
     :dirselect,
     :inputpass,

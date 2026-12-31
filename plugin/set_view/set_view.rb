@@ -48,6 +48,31 @@ Plugin::create(:set_view) do
   filter_message_header_right_font_color do |message, color|
     [message, color || UserConfig[:"#{message.class.slug}_basic_right_color"] || UserConfig[:mumble_basic_right_color]] end
 
+  # 全ての種類の投稿の、フォントファミリをまとめて変更するための設定。大きさや太さは変えない
+  # ==== Args
+  # [suffix] 設定のキーの、投稿の種類より後ろの部分
+  # ==== Return
+  # [Plugin::Settings::Listener] 値はフォントファミリの名前。種類によって違うならnil
+  def font_family_of_all(suffix)
+    keys = -> {
+      slugs = Plugin.filtering(:retrievers, []).first.select(&:timeline).map { |modelspec| modelspec[:slug] }
+      [:"mumble_#{suffix}", *slugs.map { |slug| :"#{slug}_#{suffix}" }.select { |key| UserConfig[key] }]
+    }
+    Plugin::Settings::Listener.new(
+      get: -> {
+        families = keys.call.map { |key| Pango::FontDescription.new(UserConfig[key]).family }.uniq
+        families.first if families.one?
+      },
+      set: ->(family) {
+        keys.call.each do |key|
+          font = Pango::FontDescription.new(UserConfig[key])
+          font.family = family
+          UserConfig[key] = font.to_s
+        end
+      }
+    )
+  end
+
   settings(_("表示")) do
     settings _('カスタム絵文字') do
       boolean(_('カスタム絵文字を表示する'), :miraclepainter_expand_custom_emoji).
@@ -71,6 +96,15 @@ Plugin::create(:set_view) do
       end
 
       boolean(_('acctのドメイン名をりんすきにする'), :idname_abbr)
+    end
+
+    settings(_('フォントをまとめて変更')) do
+      fontfamily(_('本文'), font_family_of_all('basic_font'))
+        .tooltip(_('全ての種類の投稿の、本文のフォントを変更します。文字の大きさや太さは変わりません'))
+      fontfamily(_('ヘッダ（左）'), font_family_of_all('basic_left_font'))
+        .tooltip(_('全ての種類の投稿の、ヘッダ（左）のフォントを変更します。文字の大きさや太さは変わりません'))
+      fontfamily(_('ヘッダ（右）'), font_family_of_all('basic_right_font'))
+        .tooltip(_('全ての種類の投稿の、ヘッダ（右）のフォントを変更します。文字の大きさや太さは変わりません'))
     end
 
     Plugin.filtering(:retrievers, []).first.select(&:timeline).each do |modelspec|

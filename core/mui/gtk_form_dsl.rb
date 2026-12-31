@@ -527,6 +527,22 @@ module Gtk::FormDSL
     Chainable.new font
   end
 
+  # フォントファミリを決定させる。押すとフォントファミリだけを選ぶダイアログが出てくる。
+  # ==== Args
+  # [text] ラベルテキスト
+  # [key] 設定のキー。値はフォントファミリの名前。決まっていなければnil
+  def fontfamily(text, key)
+    label = Gtk::Label.new text
+    label.halign = :start
+    button = build_font_family(key)
+    button.halign = :end
+
+    attach_next_to label, nil, :bottom, 1, 1
+    attach_next_to button, label, :right, 1, 1
+
+    Chainable.new button
+  end
+
   # 色を決定させる。押すと色を設定するダイアログが出てくる。
   # ==== Args
   # [text] ラベルテキスト
@@ -794,7 +810,52 @@ private
     s = self[key]
     font = Gtk::FontButton.new(*(s ? [s] : []))
     font.ssc(:font_set) { self[key] = font.font_name }
+    follow_userconfig(font) do
+      current = self[key]
+      font.font_name = current if current && current != font.font_name
+    end
     font
+  end
+
+  def build_font_family(key)
+    button = Gtk::Button.new
+    show_current = -> { button.label = self[key] || _('（複数のフォント）') }
+    show_current.call
+    button.ssc(:clicked) do
+      open_font_family_chooser(self[key]) { |family| self[key] = family }
+      false
+    end
+    follow_userconfig(button, &show_current)
+    button
+  end
+
+  # 設定が他の場所で変更されたとき、 _widget_ が破棄されるまでブロックを呼ぶ
+  def follow_userconfig(widget, &block)
+    listener = @plugin.add_event(:userconfig_modify) do |key, _|
+      block.call if key.to_s.end_with?('_font') && !widget.destroyed?
+    end
+    widget.ssc(:destroy) do
+      @plugin.detach(listener)
+      false
+    end
+  end
+
+  # フォントファミリを選ぶダイアログを開き、選択されたらその名前を引数にブロックを呼ぶ
+  def open_font_family_chooser(current)
+    dialog = Gtk::FontChooserDialog.new(title: _('フォントファミリを選択'), parent: get_ancestor(Gtk::Window))
+    @font_family_chooser = dialog # 参照を保持しておかないと、開いている間にGCされることがある
+    dialog.level = Gtk::FontChooserLevel::FAMILY
+    # 一覧には各ファミリの先頭の字体だけが並ぶので、それを指定しないと、今のフォントが選択された状態にならない
+    face = PangoCairo::FontMap.default.families.find { |family| family.name.casecmp?(current) }&.faces&.first if current
+    dialog.font_desc = face.describe if face
+    dialog.ssc(:response) do |_, response|
+      family = dialog.font_family&.name if response == Gtk::ResponseType::OK
+      dialog.destroy
+      @font_family_chooser = nil
+      yield family if family
+      false
+    end
+    dialog.show
   end
 
   def build_color(key)

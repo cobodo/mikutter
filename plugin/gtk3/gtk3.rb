@@ -44,9 +44,9 @@ Plugin.create :gtk3 do
     settings.gtk_font_name = font if font != settings.gtk_font_name
   end
 
-  # アニメーションするかどうかは描画するときに決めるので、設定が変わったら表示中のものを描画し直す
+  # フォントやアニメーションするかどうかは描画するときに決めるので、設定が変わったら表示中のものを描画し直す
   on_userconfig_modify do |key, _|
-    if %i[miraclepainter_animate_icon miraclepainter_animate_custom_emoji].include?(key)
+    if %i[miraclepainter_animate_icon miraclepainter_animate_custom_emoji].include?(key) || key.end_with?('_font')
       Gtk::Window.toplevels.each(&:queue_draw)
     end
   end
