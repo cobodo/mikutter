@@ -319,8 +319,10 @@ module Plugin::Shortcutkey
           iter[COL_NAME] = name
           iter[COL_SLUG] = slug
           if results[Plugin::Shortcutkey::ShortcutKeyListView::COLUMN_SLUG].to_s == slug.to_s
-            expand_row(iter.parent.path, true)
-            selection.select_iter(iter)
+            # iterは絞り込む前のモデルのものなので、このウィジェットのモデルでの位置に変換する
+            path = model.convert_child_path_to_path(iter.path)
+            expand_to_path(path)
+            selection.select_path(path)
           end
         }
         ssc(:cursor_changed) do
