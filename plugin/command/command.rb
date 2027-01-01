@@ -8,8 +8,8 @@ Plugin.create :command do
   # 選択中のWorldで、ふぁぼやリツイートをする。既にしていれば取り消す。できなければ、そのことを画面に表示する
   # ==== Args
   # [message] 対象の投稿
-  defevent :toggle_favorite_request, prototype: [Diva::Model]
-  defevent :toggle_share_request, prototype: [Diva::Model]
+  defevent :toggle_favorite_request, priority: :ui_response, prototype: [Diva::Model]
+  defevent :toggle_share_request, priority: :ui_response, prototype: [Diva::Model]
 
   # 別のサービスの投稿でも、対応するspellがあれば操作できる（ActivityPubで連合している場合など）。
   # そのため、Worldや投稿の種類ではなく、spellの有無で判断する

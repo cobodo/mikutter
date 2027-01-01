@@ -3,6 +3,9 @@
 require_relative 'error'
 
 Plugin.create(:current_world) do
+  # 選択中のアカウントを _1_ に変更する
+  defevent :world_change_current, priority: :ui_response
+
   # 現在選択されているアカウントに対応するModelを返すフィルタ。
   filter_world_current do |result|
     if result
