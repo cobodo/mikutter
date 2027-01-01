@@ -58,7 +58,8 @@ class Gdk::RubyShape
 
   def layout(text, font, attr_list = nil)
     context = PangoCairo::FontMap.default.create_context
-    context.set_font_description(font)
+    # fontは、ルビ以外の文字に合わせて絞り込まれていることがある
+    context.set_font_description(Pango::FontDescription.with_fallback(font.to_s).narrow_families(text))
     Pango::Layout.new(context).tap do |layout|
       layout.text = text
       layout.attributes = attr_list if attr_list

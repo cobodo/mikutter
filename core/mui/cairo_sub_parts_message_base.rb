@@ -289,9 +289,9 @@ class Gdk::SubPartsMessageBase < Gdk::SubParts
     else
       (result / pango_layout.line_count) * text_max_line_count(message) + pango_layout.spacing/Pango::SCALE * 2 end end
 
-  def header_left_context(message)
+  def header_left_context(message, text)
     PangoCairo::FontMap.default.create_context.tap do |context|
-      context.set_font_description(header_left_font(message))
+      context.set_font_description(header_left_font(message).narrow_families(text))
     end
   end
 
@@ -299,16 +299,16 @@ class Gdk::SubPartsMessageBase < Gdk::SubParts
   def header_left(message, context=nil)
     text, _font, attr_list = header_left_content(message)
     if text
-      layout = Pango::Layout.new(header_left_context(message))
+      layout = Pango::Layout.new(header_left_context(message, text))
       layout.attributes = attr_list if attr_list
       layout.text = text
       layout
     end
   end
 
-  def header_right_context(message)
+  def header_right_context(message, text)
     PangoCairo::FontMap.default.create_context.tap do |context|
-      context.set_font_description(header_right_font(message))
+      context.set_font_description(header_right_font(message).narrow_families(text))
     end
   end
 
@@ -316,7 +316,7 @@ class Gdk::SubPartsMessageBase < Gdk::SubParts
   def header_right(message, context=nil)
     text, _font, attr_list = header_right_content(message)
     if text
-      layout = Pango::Layout.new(header_right_context(message))
+      layout = Pango::Layout.new(header_right_context(message, text))
       layout.attributes = attr_list if attr_list
       layout.text = text
       layout.alignment = Pango::Alignment::RIGHT
@@ -357,9 +357,9 @@ class Gdk::SubPartsMessageBase < Gdk::SubParts
         context.show_pango_layout(hr_layout)
         hr_layout end end end
 
-  def main_message_context
+  def main_message_context(text)
     PangoCairo::FontMap.default.create_context.tap do |context|
-      context.set_font_description(default_font)
+      context.set_font_description(default_font.narrow_families(text))
     end
   end
 
@@ -367,7 +367,7 @@ class Gdk::SubPartsMessageBase < Gdk::SubParts
   # @params message [Diva::Model] 対象Message Model
   # @params _context [nil] 互換性のため
   def main_message(message, _context=nil)
-    Pango::Layout.new(main_message_context).tap do |layout|
+    Pango::Layout.new(main_message_context(plain_description(message))).tap do |layout|
       layout.width = (width - icon_width - margin*3 - edge*2) * Pango::SCALE
       layout.attributes = description_attr_list(
         message,

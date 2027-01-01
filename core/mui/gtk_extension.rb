@@ -374,6 +374,54 @@ class Pango::FontDescription
     end
   end
 
+  # 指定されているフォントのうち、 _text_ の表示に使われるものまでを残し、それより後ろを除いたものを返す。
+  # Pangoは文字を配置するたびに全てのフォントを読み込むので、with_fallbackで補ったまま使うと、何倍も時間がかかる。
+  # 途中のフォントを除くと、残りのフォントが選ばれる順番が変わることがあるので、後ろだけを除く
+  # ==== Args
+  # [text] 表示する文字列
+  # ==== Return
+  # [Pango::FontDescription]
+  def narrow_families(text)
+    families = family.to_s.split(',')
+    return self if families.size <= 1
+    coverage = FontCoverage.of(self, families)
+    last = text.each_char.uniq.map { |char| coverage.index_of(char) }.max || 0
+    return self if last >= families.size - 1
+    dup.tap { |fd| fd.family = families[0..last].join(',') }
+  end
+
+  # どの文字がどのフォントで表示されるかを調べ、覚えておく
+  class FontCoverage
+    # フォントに含まれていなくても問題ない文字。絵文字は、Pangoが専用のフォントを使う
+    IGNORABLE = /[\p{Cc}\p{Default_Ignorable_Code_Point}\p{Emoji_Presentation}\u{FFFC}]/
+    private_constant :IGNORABLE
+
+    def self.of(description, families)
+      (@coverages ||= {})[description.to_s] ||= new(description, families)
+    end
+
+    def initialize(description, families)
+      font_map = PangoCairo::FontMap.default
+      @context = font_map.create_context
+      # Sansなどの書体の名前か、インストールされていないフォントなら、別のフォントが読み込まれる。その場合はnilにする
+      @fonts = families.map do |family|
+        single = description.dup
+        single.family = family
+        font = font_map.load_font(@context, single)
+        font if font&.describe&.family&.casecmp?(family.strip)
+      end
+      @index_of = {}
+    end
+
+    # _char_ を含む最初のフォントの番号。どのフォントにもなければ、最後の番号
+    def index_of(char)
+      @index_of.fetch(char) do
+        @index_of[char] = IGNORABLE.match?(char) ? 0 : @fonts.index { |font| font&.has_char?(char.ord) } || @fonts.size - 1
+      end
+    end
+  end
+  private_constant :FontCoverage
+
   # 絵文字を描画する時の一辺の大きさを返す
   # ==== Args
   # [font] font description

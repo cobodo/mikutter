@@ -108,7 +108,7 @@ class Gdk::SubPartsMastodonStatusInfo < Gdk::SubParts
 
   def render_text(context, text, font_description: nil, color: nil)
     layout = context.create_pango_layout
-    layout.font_description = font_description
+    layout.font_description = font_description&.narrow_families(text)
     layout.text = text
     bot_text_width = layout.extents[1].width / Pango::SCALE
     context.set_source_rgb(*(color || [0, 0, 0]).map { |c| c.to_f / 65536 })

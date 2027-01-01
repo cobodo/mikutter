@@ -488,7 +488,7 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
     context = @main_messsage_context ||= PangoCairo::FontMap.default.create_context
 
     Plugin.filtering(:message_font, message, nil)&.last&.then do |font|
-      context.set_font_description(font_description(font))
+      context.set_font_description(font_description(font).narrow_families(plain_description))
     end
 
     context
@@ -514,11 +514,11 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
     layout
   end
 
-  def header_left_context
+  def header_left_context(text)
     context = @main_messsage_context ||= PangoCairo::FontMap.default.create_context
 
     Plugin.filtering(:message_header_left_font, message, nil)&.last&.then do |font|
-      context.set_font_description(font_description(font))
+      context.set_font_description(font_description(font).narrow_families(text))
     end
 
     context
@@ -528,7 +528,7 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
   def header_left(context=nil)
     attr_list, text = header_left_markup
     context&.set_source_rgb(*htmlcolor2gdk(Plugin.filtering(:message_header_left_font_color, message, nil).last || BLACK))
-    Pango::Layout.new(header_left_context).tap do |layout|
+    Pango::Layout.new(header_left_context(text)).tap do |layout|
       layout.attributes = attr_list
       layout.text = text
       if context
@@ -563,7 +563,7 @@ class Plugin::Gtk3::MiraclePainter < Gtk::ListBoxRow
     layout = context.create_pango_layout
     layout.attributes = attr_list
     font = Plugin.filtering(:message_header_right_font, message, nil).last
-    layout.font_description = font_description(font) if font
+    layout.font_description = font_description(font).narrow_families(text) if font
     layout.text = text
     layout.alignment = Pango::Alignment::RIGHT
     layout
