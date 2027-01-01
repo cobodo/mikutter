@@ -36,11 +36,12 @@ module Gdk::IconOverButton
   def render_icon_over_button(context)
     context.save{
       context.translate(main_icon_rect.x, main_icon_rect.y)
+      icon_file_names = current_icon_pos ? iob_icon_pixbuf : iob_icon_pixbuf_off
       _schemer[:y_count].times{ |posy|
         _schemer[:x_count].times{ |posx|
           pos = [posx, posy]
           ir = get_icon_rectangle(*pos)
-          icon_file_name = (current_icon_pos ? iob_icon_pixbuf : iob_icon_pixbuf_off)[posx][posy]
+          icon_file_name = icon_file_names[posx][posy]
           if(icon_file_name)
             if(current_icon_pos)
               context.save{

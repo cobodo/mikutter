@@ -222,7 +222,13 @@ module Gdk::MarkupGenerator
     attr_list
   end
 
+  # 描画するたびに呼ばれるが、多くのプラグインに問い合わせるので、結果を覚えておく
   def clickable?(model)
+    @clickable ||= {}.compare_by_identity
+    @clickable.fetch(model) { @clickable[model] = find_clickable(model) }
+  end
+
+  private def find_clickable(model)
     has_model_intent = Plugin.collect(:intent_select_by_model_slug, model.class.slug, Pluggaloid::COLLECT).first
     return true if has_model_intent
     Plugin.collect(:model_of_uri, model.uri).any? do |model_slug|
