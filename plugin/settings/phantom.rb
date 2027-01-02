@@ -26,6 +26,16 @@ module Plugin::Settings
     :input,
     :boolean
   ]
+
+  # Setting DSLの、作った部品を設定画面に置くメソッド
+  PLACE_METHODS = [
+    :add,
+    :attach,
+    :attach_next_to,
+    :native,
+    :<<
+  ]
+
   # Setting DSLの、入れ子になったsettingsだけを抜き出すためのクラス。
   class Phantom
     attr_reader :title, :plugin, :dsl_procedure
@@ -50,6 +60,15 @@ module Plugin::Settings
     DSL_METHODS.each do |name|
       define_method(name) do |*|
         MOCK
+      end
+    end
+
+    # Phantomには部品を置く場所が無いので、ここで設定ブロックの実行を打ち切る。
+    # 渡された部品は画面に出ることが無く、放っておくと後始末がされないので、破棄しておく
+    PLACE_METHODS.each do |name|
+      define_method(name) do |widget, *|
+        widget.destroy if widget.respond_to?(:destroy)
+        raise NoMethodError, "`#{name}' is not available in #{self.class}"
       end
     end
 

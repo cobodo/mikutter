@@ -215,7 +215,8 @@ module Plugin::Gtk3
             end
             resume(response)
           when STATE_WAIT
-            children.each(&method(:remove))
+            # 外すだけでは破棄されず、destroyシグナルのハンドラで行う後始末がされない
+            children.each(&:destroy)
             resume(response)
           when STATE_AWAIT
             resume(response)
