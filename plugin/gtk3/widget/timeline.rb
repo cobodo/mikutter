@@ -67,6 +67,10 @@ module Plugin::Gtk3
       end
       ssc(:destroy) do
         self.class.forget(self)
+        # リストを破棄しても、行は破棄されずに残る。
+        # 行がリストと一緒にGCに回収されると、GCの最中に行のシグナルのハンドラが呼ばれて、Rubyが異常終了する
+        @listbox.children.each(&:destroy)
+        @uri_mp_dict.clear
         @imaginary.destroy
       end
 

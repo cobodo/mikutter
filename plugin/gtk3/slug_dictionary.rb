@@ -37,23 +37,33 @@ module Plugin::Gtk3
       end
     end
 
-    # _i_widget_ に対応するGtkウィジェットが _gtk_widget_ であることを登録する
+    # _i_widget_ に対応するGtkウィジェットが _gtk_widget_ であることを登録する。
+    # _gtk_widget_ が破棄されたら、登録は自動的に解除される
     # ==== Args
     # [i_widget] Plugin::GUI::Widget
     # [gtk_widget] Gtk::Widget
     # ==== Return
     # self
     def add(i_widget, gtk_widget)
+      # 破棄されたときの他の処理がこの登録を参照するので、それらが済んでから解除する
+      gtk_widget.signal_connect_after(:destroy) do
+        remove(i_widget, gtk_widget)
+        false
+      end
       @widget_of_gtk[i_widget.class][i_widget.slug] = gtk_widget
     end
 
-    # _i_widget_ の登録を解除する
+    # _i_widget_ の登録を解除する。
+    # 同じスラッグで別のGtkウィジェットが登録し直されていれば、何もしない
     # ==== Args
     # [i_widget] Plugin::GUI::Widget
+    # [gtk_widget] 登録したGtk::Widget
     # ==== Return
     # self
-    def remove(i_widget)
-      @widget_of_gtk[i_widget.class].remove(i_widget.slug)
+    def remove(i_widget, gtk_widget)
+      widgets = @widget_of_gtk[i_widget.class]
+      widgets.delete(i_widget.slug) if widgets[i_widget.slug].equal?(gtk_widget)
+      self
     end
 
     # ウィジェットに対するGtkウィジェットを返す
